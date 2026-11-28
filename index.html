@@ -196,6 +196,7 @@ nav button{position:relative}nav .bdg{position:absolute;top:4px;left:calc(50% + 
 .leg{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--mut);margin:4px 0 12px}.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 /* assistente */
 .chat{display:flex;flex-direction:column;gap:8px;padding-bottom:130px}
+.bav{display:flex;gap:8px;align-items:flex-end}.bav svg{width:30px;height:30px;flex:none}.qa i svg{width:26px;height:26px;display:block;margin:0 auto}
 .msg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:normal}
 .msg.eu{align-self:flex-end;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:4px;font-weight:600}
 .msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
@@ -369,7 +370,7 @@ function vPainel(){
   h+=`<div class="sec-t"><span>Cobertura por modelo</span><button onclick="ir('planejar')">Planejar corte ›</button></div><div class="card">${lm.map(o=>`<div class="cm" onclick="FMOD='${esc(o.k)}';FS='Todos';ir('estoque')"><b>${esc(o.k)}</b><div class="t"><i style="width:${o.d==null?0:Math.min(100,o.d/30*100)}%;background:${corDias(o.d)}"></i></div><span class="d" style="color:${corDias(o.d)}">${o.d==null?'—':n0(o.d)+'d'}</span></div>`).join('')}</div>`;
   const pir=D.estoque.filter(x=>x.piranha),cfg=D.config||{};let prox='';if(cfg.ultimaPiranha&&cfg.cicloPiranha)prox=dbr(addDias(cfg.ultimaPiranha,cfg.cicloPiranha));
   h+=`<button class="todo" style="margin-top:10px" onclick="detPiranha()"><span class="ic" style="background:#16222a">🐟</span><span class="tx"><b>Piranha</b><small>${pir.length?pir.map(x=>esc(x.modelo)+' '+tamCurto(x.tam)+' '+esc(x.cor)).join(', '):'nenhuma'}${prox?' · troca '+prox:''}</small></span><span class="ar">›</span></button>`;
-  h+=`<div class="qa"><button onclick="ir('entregas');setTimeout(fEntrega,0)"><i>🚚</i>Lançar entrega</button><button onclick="ir('producao');setTimeout(fLote,0)"><i>✂️</i>Novo lote</button><button onclick="ir('assist')"><i>💬</i>Assistente</button></div>`;
+  h+=`<div class="qa"><button onclick="ir('entregas');setTimeout(fEntrega,0)"><i>🚚</i>Lançar entrega</button><button onclick="ir('producao');setTimeout(fLote,0)"><i>✂️</i>Novo lote</button><button onclick="ir('assist')"><i>${mascote()}</i>Assistente</button></div>`;
   return h;
 }
 
@@ -433,10 +434,11 @@ let CH=null;
 function chLoad(){if(CH)return;try{CH=JSON.parse(getStore('est_chat_'+PIN)||'[]')}catch(e){CH=[]}}
 function chSave(){store('est_chat_'+PIN,JSON.stringify(CH.slice(-40)))}
 function sugestoes(){return ['O que falta?','Alertas','Próximo corte','Vendas de ontem','Vendas 7 dias','Mais vendidos','Parados','Lotes na oficina'].concat(D.user.dono?['Quanto devo às oficinas?']:[]).concat(['Piranha','Limpar conversa'])}
+function mascote(cl){return`<svg viewBox="0 0 100 100" ${cl?`class="${cl}"`:""} aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#1d1a14" stroke="#c9a24d" stroke-width="4"/><line x1="50" y1="14" x2="50" y2="24" stroke="#c9a24d" stroke-width="3"/><circle cx="50" cy="12" r="4.5" fill="#f0c95c"/><rect x="24" y="24" width="52" height="42" rx="14" fill="#c9a24d"/><rect x="31" y="32" width="38" height="24" rx="9" fill="#14120e"/><circle cx="42" cy="44" r="5" fill="#7fe3c4"/><circle cx="58" cy="44" r="5" fill="#7fe3c4"/><path d="M44 51 Q50 55 56 51" stroke="#7fe3c4" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M30 70 h40 l-4 14 h-32z" fill="#c9a24d"/><path d="M42 72 L50 82 L58 72" stroke="#14120e" stroke-width="3" fill="none"/></svg>`}
 function vAssist(){chLoad();
   let h='<div class="chat" id="chat">';
-  if(!CH.length)h+=`<div class="msg bot"><h4>Assistente do estoque</h4>Pergunte do seu jeito. Exemplos:<br>• <b>quanto tem de malta preto r1</b><br>• <b>o que falta</b> ou <b>o que falta de mulc</b><br>• <b>próximo corte</b><br>• <b>vendas de ontem</b>, <b>vendas 15 dias de ret</b><br>• <b>lotes na oficina</b>${D.user.dono?'<br>• <b>quanto devo às oficinas</b>':''}</div>`;
-  h+=CH.map((m,i)=>`<div class="msg ${m.eu?'eu':'bot'}"${m.eu?'':` onclick="if(!event.target.closest('.go,a,button'))falar(CH[${i}].h)" title="Toque para ouvir"`}>${m.eu?esc(m.t):m.h}</div>`).join('')+'</div>';
+  if(!CH.length)h+=`<div class="bav">${mascote()}<div class="msg bot"><h4>Assistente do estoque</h4>Pergunte do seu jeito. Exemplos:<br>• <b>quanto tem de malta preto r1</b><br>• <b>o que falta</b> ou <b>o que falta de mulc</b><br>• <b>próximo corte</b><br>• <b>vendas de ontem</b>, <b>vendas 15 dias de ret</b><br>• <b>lotes na oficina</b>${D.user.dono?'<br>• <b>quanto devo às oficinas</b>':''}</div></div>`;
+  h+=CH.map((m,i)=>m.eu?`<div class="msg eu">${esc(m.t)}</div>`:`<div class="bav">${mascote()}<div class="msg bot" onclick="if(!event.target.closest('.go,a,button'))falar(CH[${i}].h)" title="Toque para ouvir">${m.h}</div></div>`).join('')+'</div>';
   h+=`<div class="cbar"><div class="sg">${sugestoes().map(t=>`<button onclick="pergAssist('${t}')">${t}</button>`).join('')}</div><form onsubmit="event.preventDefault();const i=$('#cq');const v=i.value;i.value='';pergAssist(v)"><input id="cq" placeholder="Pergunte ou toque no 🎤" autocomplete="off" enterkeyhint="send"><button type="button" id="mic" class="mic" onclick="ouvir()" aria-label="Falar">🎤</button><button>Enviar</button></form></div>`;
   return h;
 }
