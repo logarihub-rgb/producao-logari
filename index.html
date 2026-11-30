@@ -301,7 +301,7 @@ input,select,textarea{font-size:17px!important;min-height:46px;border-radius:12p
   new MutationObserver(()=>{const k=chave();if(k!==ult){ult=k;entra()}requestAnimationFrame(pilula)}).observe(main,{childList:true});
   addEventListener('resize',()=>requestAnimationFrame(pilula));
   window.lgVarre=function(fn){if(LENTO){fn&&fn();return}let w=document.querySelector('.lg-wipe');if(!w){w=document.createElement('div');w.className='lg-wipe';document.body.appendChild(w)}w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>fn&&fn(),330)};
-  window.lgSaudacao=function(nome){const h=new Date().getHours(),s=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';return`<div class="lg-greet">${s}, <span>${String(nome||'').split(' ')[0].replace(/[<>&"]/g,'')}</span></div>`};
+  window.lgSaudacao=function(nome){const h=new Date().getHours(),s=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';return`<div class="lg-greet">${s}, <span>${(/^logari$/i.test(String(nome||'').trim())?'Manuel':String(nome||'').split(' ')[0].toLowerCase().replace(/^./,c=>c.toUpperCase())).replace(/[<>&"]/g,'')}</span></div>`};
 })();
 
 </script>
@@ -623,7 +623,8 @@ function detSku(sku){
 let PX={};
 function vProducao(){
   const P=D.producao,dono=D.user.dono;
-  let h=P.resumo?`<div class="card"><b style="font-family:var(--serif)">${esc(P.resumo)}</b></div>`:'';
+  const lab=P.lotes.filter(l=>+l.falta>0),nof=lab.reduce((s,l)=>s+(+l.falta||0),0);
+  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${lab.length} lote${lab.length!==1?'s':''} em andamento</div><div class="hero"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(l.lote)).join(', '):'Nenhum lote aberto'}</div></div>`;
   h+=`<button class="btn" style="margin:0 0 12px" onclick="fLote()">+ Novo lote de corte</button>`;
   P.lotes.slice().reverse().forEach(l=>{
     const ch=l.totalCortadas?Math.max(0,l.totalCortadas-l.falta):0,pct=l.totalCortadas?ch/l.totalCortadas*100:0;
