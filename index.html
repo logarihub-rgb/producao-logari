@@ -625,7 +625,7 @@ function vProducao(){
   const P=D.producao,dono=D.user.dono;
   const lab=P.lotes.filter(l=>+l.falta>0),nof=lab.reduce((s,l)=>s+(+l.falta||0),0);
   let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${lab.length} lote${lab.length!==1?'s':''} em andamento</div><div class="hero"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(l.lote)).join(', '):'Nenhum lote aberto'}</div></div>`;
-  h+=`<button class="btn" style="margin:0 0 12px" onclick="fLote()">+ Novo lote de corte</button>`;
+  h+=`<button class="btn sec" style="margin:0 0 12px" onclick="fLote()">+ Novo lote de corte</button>`;
   P.lotes.slice().reverse().forEach(l=>{
     const ch=l.totalCortadas?Math.max(0,l.totalCortadas-l.falta):0,pct=l.totalCortadas?ch/l.totalCortadas*100:0;
     h+=`<div class="card ${l.pend?'pend':''}"><div class="row sp"><b style="font:800 22px var(--serif);color:var(--acc)">${esc(l.lote)}</b><span class="pill ${/conclu|ok|✅/i.test(l.situacao)?'ok':'pe'}">${esc(l.situacao||'—')}</span></div>
