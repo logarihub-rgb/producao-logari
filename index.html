@@ -1013,7 +1013,11 @@ async function tecLogari(){let pin=null;try{pin=localStorage.getItem('tec_pin')}
   const j=await r.json();if(!j||!j.ok){try{localStorage.removeItem('tec_pin')}catch(e){}throw new Error((j&&j.erro)||'Erro no app Tecido')}
   try{localStorage.setItem('tec_pin',pin)}catch(e){}
   const d=j.data,lista=[...(d.vendas||[]),...((d.inv&&d.inv.retiradas)||[])];
-  return lista.filter(v=>/^\s*logari\s*$/i.test(v.cliente||'')&&(v.rolos||[]).length).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))}
+  const lg=lista.filter(v=>/^\s*logari\s*$/i.test(v.cliente||''));
+  /* retirada lançada só com a quantidade por cor (sem pesar cada rolo): vira rolos sem peso, se não houver outro lançamento do mesmo dia com os rolos */
+  lg.forEach(v=>{if((v.rolos||[]).length||!v.entregue)return;if(lg.some(o=>o!==v&&o.data===v.data&&(o.rolos||[]).length))return;
+    const n=Object.values(v.entregue).reduce((t,q)=>t+(+q||0),0),kg=n?(+v.kgEntregue||0)/n:0;v.rolos=[];Object.entries(v.entregue).forEach(([c,q])=>{for(let i=0;i<(+q||0);i++)v.rolos.push({cor:c,kg})})});
+  return lg.filter(v=>(v.rolos||[]).length).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))}
 const TECP={lista:null,err:'',t:0};
 try{const c=JSON.parse(localStorage.getItem('prd_tecpool')||'null');if(c){TECP.lista=c.lista;TECP.t=c.t}}catch(e){}
 async function tecPool(force){if(!force&&TECP.lista&&Date.now()-TECP.t<120000)return TECP.lista;
