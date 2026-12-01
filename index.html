@@ -1031,12 +1031,13 @@ async function fEnfesto(){if(!TECP.lista)await tecPool(true);const liv=tecRolos(
   <div class="grid2"><div><label>Data do descanso</label><input id="endt" type="date" value="${hoje()}"></div><div><label>Modelo</label><select id="enmod">${M.map(x=>`<option value="${x}">${esc(MODN[x]||x)}</option>`).join('')}</select></div></div>
   <div class="rtgrid" style="margin-top:10px">${liv.map(r=>`<label class="rt"><input type="checkbox" data-en="${esc(r.k)}" onchange="this.checked?EN_S.add(this.dataset.en):EN_S.delete(this.dataset.en);enSoma()"><b>${esc(r.cor)}</b><span>${n1(r.kg)} kg</span><small>${dbr(r.compra)}</small></label>`).join('')}</div>
   <div class="card" id="ensum" style="font-size:14px;margin-top:10px"></div><label>Observação</label><input id="enobs" placeholder="opcional">
+  <label class="rt" style="flex-direction:row;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="ensan" checked><b>Cortar na Sandel</b><small style="margin-left:auto">desmarque se for cortar em outro lugar</small></label>
   <button class="btn" onclick="sEnfesto()">Colocar para descansar</button>`);enSoma()}
 function enSel(){return tecRolos().filter(r=>EN_S.has(r.k)).map(r=>({k:r.k,cor:r.cor,kg:r.kg,precoKg:r.precoKg,compra:r.compra}))}
 function enSoma(){const L=enSel(),e=$('#ensum');if(!e)return;const kg=L.reduce((s,r)=>s+r.kg,0);e.innerHTML=L.length?`<b>${L.length} rolos · ${n1(kg)} kg</b>${D.user.dono?' · '+brl(L.reduce((s,r)=>s+r.kg*r.precoKg,0)):''}<div class="mut" style="font-size:12.5px">${resumoCor(L)}</div>`:'<span class="mut">Toque nos rolos deste enfesto.</span>'}
-function sEnfesto(){const L=enSel();if(!L.length)return toast('Marque os rolos');const id='e-'+uidP(),mod=val('enmod'),dt=val('endt')||hoje(),ob=val('enobs'),R={},fora=[];
+function sEnfesto(){const L=enSel();if(!L.length)return toast('Marque os rolos');const id='e-'+uidP(),mod=val('enmod'),dt=val('endt')||hoje(),ob=val('enobs'),san=!$('#ensan')||$('#ensan').checked,R={},fora=[];
   L.forEach(r=>{const c=corPeca(r.cor);if(c)R[c]=(R[c]||0)+1;else fora.push(r.cor)});
-  const cod=proxLote();close_();prodSet(id,{data:dt,modelo:mod,rolos:L,cod},cod+' aberto');sanFila(id).catch(e=>toast('Sandel: '+e.message));
+  const cod=proxLote();close_();prodSet(id,{data:dt,modelo:mod,rolos:L,cod,fora:san?undefined:1},cod+' aberto');if(san)sanFila(id).catch(e=>toast('Sandel: '+e.message));
   const obs=['Enfesto '+id].concat(fora.length?['outras cores: '+fora.join(', ')]:[]).concat(ob?[ob]:[]).join(' · ');
   if(Object.keys(R).length)acao('descansoAdd',{data:dt,modelo:mod,rolos:R,obs},()=>{(D.descanso=D.descanso||[]).push({linha:0,sit:'Descansando',quem:D.user.nome,hora:'',data:dt,modelo:mod,obs,rolos:Object.assign({Preto:0,Azul:0,Marrom:0,Branco:0},R)})});
 }
