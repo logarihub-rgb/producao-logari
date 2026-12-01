@@ -581,8 +581,8 @@ let ENV=false;
 async function processaFila(){
   if(ENV)return;let f=fila();if(!f.length){render();return}
   ENV=true;sync(true,'salvando');
-  while(f.length){const it=f[0];
-    try{const r=await call(it.a,it.p,true);f.shift();setFila(f);toast(r.msg||'Salvo');if(r.data&&!f.length)setD(r.data)}
+  while((f=fila()).length){const it=f[0];
+    try{const r=await call(it.a,it.p,true);f=fila();f.shift();setFila(f);toast(r.msg||'Salvo');if(r.data&&!f.length)setD(r.data)}
     catch(e){if(/Sem conexão/.test(e.message)){it.erro='Sem conexão';}else{it.erro=e.message;toast('Erro: '+e.message)}setFila(f);break}}
   ENV=false;sync(false);render();
 }
@@ -946,7 +946,11 @@ function sLote(){
   if(!Object.values(rolos).some(Boolean))return toast('Informe os rolos');
   const P={lote:val('llote').trim(),data:val('ldata'),risco:num(val('lrisco')),encaixe:enc,rolos,folhas,kg:num(val('lkg')),valorTecido:$('#lval')?num(val('lval')):0};
   P.real=leReal();P.descanso=[...document.querySelectorAll('.ldesc:checked')].map(i=>+i.value);
+  const EF=P.descanso.map(n=>enfDeDesc((D.descanso||[]).find(y=>y.linha===n))).filter(Boolean),RT=EF.flatMap(e=>e.rolos||[]);
+  if(RT.length&&!P.valorTecido&&D.user.dono)P.valorTecido=Math.round(RT.reduce((s,r)=>s+r.kg*r.precoKg,0)*100)/100;
+  if(RT.length&&!P.kg)P.kg=Math.round(RT.reduce((s,r)=>s+r.kg,0)*10)/10;
   acao('novoLote',P,()=>{(P.descanso||[]).forEach(n=>{const x=(D.descanso||[]).find(y=>y.linha===n);if(x){x.sit='Cortado';x.fim=hoje()}});D.producao.lotes.push({lote:P.lote,data:P.data,risco:P.risco,encaixe:enc,rolos,folhas,cortadas:{},totalCortadas:0,falta:0,situacao:'salvando…',pend:true})});
+  if(RT.length&&D.user.dono){prodSet(P.lote,Object.assign({},LP(P.lote),{rolosTec:(LP(P.lote).rolosTec||[]).concat(RT),tecido:P.valorTecido}),RT.length+' rolos do app Tecido no '+P.lote);EF.forEach(e=>{const d=Object.assign({},PAPP()[e.id]);d.lote=P.lote;prodSet(e.id,d,'')})}
 }
 
 /* ---------- ENTREGAS ---------- */
@@ -1009,6 +1013,33 @@ async function tecLogari(){let pin=null;try{pin=localStorage.getItem('tec_pin')}
   try{localStorage.setItem('tec_pin',pin)}catch(e){}
   const d=j.data,lista=[...(d.vendas||[]),...((d.inv&&d.inv.retiradas)||[])];
   return lista.filter(v=>/^\s*logari\s*$/i.test(v.cliente||'')&&(v.rolos||[]).length).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))}
+const TECP={lista:null,err:'',t:0};
+try{const c=JSON.parse(localStorage.getItem('prd_tecpool')||'null');if(c){TECP.lista=c.lista;TECP.t=c.t}}catch(e){}
+async function tecPool(force){if(!force&&TECP.lista&&Date.now()-TECP.t<120000)return TECP.lista;
+  try{TECP.lista=await tecLogari();TECP.err='';TECP.t=Date.now();try{localStorage.setItem('prd_tecpool',JSON.stringify({lista:TECP.lista,t:TECP.t}))}catch(e){}}catch(e){TECP.err=e.message}
+  if(TAB==='tecido'||TAB==='descanso'||TAB==='planejar')render();return TECP.lista||[]}
+const corPeca=c=>{const x=String(c||'').trim().toLowerCase();if(/marinho|azul/.test(x))return 'Azul';if(/preto/.test(x))return 'Preto';if(/marrom/.test(x))return 'Marrom';if(/branco/.test(x))return 'Branco';return ''};
+function enfestos(){return Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>Object.assign({id:k,rolos:[]},PAPP()[k]))}
+function tecRolos(){const u=rolosTecUsados();enfestos().forEach(e=>{if(!e.lote&&!e.cancel)(e.rolos||[]).forEach(r=>{if(!u[r.k])u[r.k]='enfesto '+(MODN[e.modelo]||e.modelo)})});
+  const L=[];(TECP.lista||[]).forEach(v=>(v.rolos||[]).forEach((r,i)=>{const k=v.aba+'|'+v.linha+'|'+i;L.push({k,v,cor:r.cor,kg:+r.kg||0,precoKg:+v.precoKg||0,compra:v.data,uso:u[k]?(/^P/i.test(u[k])?'em '+u[k]:u[k]):''})}));return L}
+const resumoCor=R=>{const c={};R.forEach(r=>c[r.cor]=(c[r.cor]||0)+1);return Object.entries(c).map(([k,n])=>esc(k)+' '+n).join(' · ')};
+let EN_S=new Set();
+async function fEnfesto(){if(!TECP.lista)await tecPool(true);const liv=tecRolos().filter(r=>!r.uso);if(!liv.length)return toast('Nenhum rolo livre. Retire tecido para a LOGARI no app Tecido.');
+  EN_S=new Set();const M=Object.keys(RENDE);
+  open_(`<h2>Novo enfesto</h2><p class="mut" style="font-size:13px">Marque os rolos deste enfesto. Os outros continuam livres para os próximos.</p>
+  <div class="grid2"><div><label>Data do descanso</label><input id="endt" type="date" value="${hoje()}"></div><div><label>Modelo</label><select id="enmod">${M.map(x=>`<option value="${x}">${esc(MODN[x]||x)}</option>`).join('')}</select></div></div>
+  <div class="rtgrid" style="margin-top:10px">${liv.map(r=>`<label class="rt"><input type="checkbox" data-en="${esc(r.k)}" onchange="this.checked?EN_S.add(this.dataset.en):EN_S.delete(this.dataset.en);enSoma()"><b>${esc(r.cor)}</b><span>${n1(r.kg)} kg</span><small>${dbr(r.compra)}</small></label>`).join('')}</div>
+  <div class="card" id="ensum" style="font-size:14px;margin-top:10px"></div><label>Observação</label><input id="enobs" placeholder="opcional">
+  <button class="btn" onclick="sEnfesto()">Colocar para descansar</button>`);enSoma()}
+function enSel(){return tecRolos().filter(r=>EN_S.has(r.k)).map(r=>({k:r.k,cor:r.cor,kg:r.kg,precoKg:r.precoKg,compra:r.compra}))}
+function enSoma(){const L=enSel(),e=$('#ensum');if(!e)return;const kg=L.reduce((s,r)=>s+r.kg,0);e.innerHTML=L.length?`<b>${L.length} rolos · ${n1(kg)} kg</b>${D.user.dono?' · '+brl(L.reduce((s,r)=>s+r.kg*r.precoKg,0)):''}<div class="mut" style="font-size:12.5px">${resumoCor(L)}</div>`:'<span class="mut">Toque nos rolos deste enfesto.</span>'}
+function sEnfesto(){const L=enSel();if(!L.length)return toast('Marque os rolos');const id='e-'+uidP(),mod=val('enmod'),dt=val('endt')||hoje(),ob=val('enobs'),R={},fora=[];
+  L.forEach(r=>{const c=corPeca(r.cor);if(c)R[c]=(R[c]||0)+1;else fora.push(r.cor)});
+  close_();prodSet(id,{data:dt,modelo:mod,rolos:L},'Enfesto salvo');
+  const obs=['Enfesto '+id].concat(fora.length?['outras cores: '+fora.join(', ')]:[]).concat(ob?[ob]:[]).join(' · ');
+  if(Object.keys(R).length)acao('descansoAdd',{data:dt,modelo:mod,rolos:R,obs},()=>{(D.descanso=D.descanso||[]).push({linha:0,sit:'Descansando',quem:D.user.nome,hora:'',data:dt,modelo:mod,obs,rolos:Object.assign({Preto:0,Azul:0,Marrom:0,Branco:0},R)})});
+}
+const enfDeDesc=x=>{const m=/Enfesto (e-[a-z0-9]+)/i.exec((x&&x.obs)||'');return m?enfestos().find(e=>e.id===m[1]):null};
 function rolosTecUsados(exceto){const u={};D.producao.lotes.forEach(l=>{if(l.lote!==exceto)(LP(l.lote).rolosTec||[]).forEach(r=>u[r.k]=l.lote)});return u}
 function rolosTecLinha(l){const R=LP(l.lote).rolosTec||[],kg=R.reduce((s,r)=>s+(+r.kg||0),0);
   const cor={};R.forEach(r=>cor[r.cor]=(cor[r.cor]||0)+1);
@@ -1135,7 +1166,7 @@ function vConfigP(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';cons
 function vMais(){
   const dono=D.user.dono,nd=(D.descanso||[]).filter(x=>x.sit==='Descansando').length;
   const it=(t,ic,nome,bd)=>`<button class="mi" onclick="ir('${t}')">${bd?`<span class="bd">${bd}</span>`:''}<i>${ic}</i><b>${nome}</b></button>`;
-  return '<div class="mg">'+it('descanso','⏳','Descansando',nd||'')+it('planejar','✂️','Planejar corte')+(D.tecido?it('tecido','🧵','Tecido'):'')+it('oficinas','🏭','Oficinas')+
+  return '<div class="mg">'+it('descanso','⏳','Descansando',nd||'')+it('planejar','✂️','Planejar corte')+(D.user.dono?it('tecido','🧵','Tecido da LOGARI'):'')+it('oficinas','🏭','Oficinas')+
     (dono?it('custos','📊','Custo por lote')+it('config','⚙️','Configurações')+it('historico','🕘','Histórico'):'')+
     `<a class="mi" href="../estoque/" style="text-decoration:none"><i>📦</i><b>App Estoque</b></a><button class="mi" onclick="sair()"><i>🚪</i><b>Sair</b></button></div>`;
 }
@@ -1326,7 +1357,8 @@ let PA=22;const MODN={Mulc:'Mula manca',Malta:'Malta',Ret:'Ret'};
 const RENDE={Mulc:160,Malta:120,Ret:120};
 function fpr(){let f=0,r=0;D.producao.lotes.forEach(l=>CORES.forEach(c=>{if(l.rolos[c]&&l.folhas[c]){f+=l.folhas[c];r+=l.rolos[c]}}));return r?f/r:6}
 function encaixeFam(){const o={};D.producao.lotes.slice().reverse().forEach(l=>Object.entries(l.encaixe||{}).forEach(([k,n])=>{const f=k.split(' ')[0];if(!o[f])o[f]={lote:l.lote,enc:{}};if(o[f].lote===l.lote)o[f].enc[k]=n}));return o}
-function tecidoDe(cor){const t=D.tecido;if(!t)return null;const m=(t.comprar||[]).find(x=>norm(x.peca)===norm(cor));const nome=m?m.tecido:cor;return {nome,rolos:(t.saldo||{})[nome]??null}}
+function tecAuto(){let p=null;try{p=localStorage.getItem('tec_pin')}catch(e){}if(D&&D.user.dono&&p&&!TECP._ld&&Date.now()-TECP.t>120000){TECP._ld=1;tecPool(true).finally(()=>TECP._ld=0)}}
+function tecidoDe(cor){tecAuto();if(!TECP.lista)return null;return {nome:cor==='Azul'?'Marinho':cor,rolos:tecRolos().filter(r=>!r.uso&&corPeca(r.cor)===cor).length+descAbertos().reduce((s,x)=>s+(+x.rolos[cor]||0),0)}}
 // risco sugerido: 1 risco por modelo, encaixes R1/R3 na proporção do que falta, folhas = rolos × folhas por rolo
 function riscoSug(P){const F=fpr()||6,mods={};
   P.cores.forEach(c=>(c.por||[]).forEach(o=>{const m=mods[o.m]=mods[o.m]||{rolos:0,cores:[],r1:0,r3:0};m.rolos+=o.need;m.cores.push([c.cor,o.need])}));
@@ -1345,11 +1377,11 @@ const descRolos=x=>CORES.reduce((s,c)=>s+(+x.rolos[c]||0),0);
 function descDe(m,c){return descAbertos().filter(x=>x.modelo===m).reduce((s,x)=>s+(+x.rolos[c]||0),0)}
 function vDescanso(){
   const A=descAbertos(),tot=A.reduce((s,x)=>s+descRolos(x),0);
-  let h=`<button class="btn" style="margin:0 0 12px" onclick="fDescanso()">+ Colocar rolos para descansar</button>
+  let h=`<button class="btn" style="margin:0 0 12px" onclick="D.user.dono?fEnfesto():fDescanso()">+ Colocar rolos para descansar</button>
   <div class="card" style="border-color:var(--acc)"><div class="k">Descansando agora</div><div class="big">${n0(tot)} rolo${tot===1?'':'s'}</div>
   <div class="grid2" style="margin-top:10px">${CORES.map(c=>{const n=A.reduce((s,x)=>s+(+x.rolos[c]||0),0),t=tecidoDe(c);return `<div style="border:1px solid var(--line);border-radius:6px;padding:8px"><div><span class="dot" style="background:${COR_HEX[c]}"></span> ${c}</div><div style="font:800 22px var(--serif)">${n0(n)}</div>${t&&t.rolos!=null?`<div class="mut" style="font-size:11.5px">${n0(Math.max(0,t.rolos-n))} ${esc(t.nome)} livre no estoque</div>`:''}</div>`}).join('')}</div></div>`;
   h+=A.length?A.map(x=>{const d=difDias(hoje(),x.data);return `<div class="card"><div class="row sp"><span><b style="font-size:15px">${esc(MODN[x.modelo]||x.modelo)}</b> <span class="mut">· ${descRolos(x)} rolo${descRolos(x)>1?'s':''}</span><div class="mut" style="font-size:12px">desde ${dbr(x.data)}${x.hora&&x.hora!=='12:00'?' '+x.hora:''} · ${d<=0?'hoje':d===1?'há 1 dia':'há '+d+' dias'}${x.quem?' · '+esc(x.quem):''}</div></span></div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 2px;font-size:14px">${CORES.filter(c=>+x.rolos[c]).map(c=>`<span><span class="dot" style="background:${COR_HEX[c]};width:9px;height:9px"></span> ${c} <b>${x.rolos[c]}</b></span>`).join('')}</div>${x.obs?`<div class="mut" style="font-size:12px">${esc(x.obs)}</div>`:''}
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 2px;font-size:14px">${CORES.filter(c=>+x.rolos[c]).map(c=>`<span><span class="dot" style="background:${COR_HEX[c]};width:9px;height:9px"></span> ${c} <b>${x.rolos[c]}</b></span>`).join('')}</div>${enfDeDesc(x)?`<div class="mut" style="font-size:12px">🧵 Rolos do app Tecido · ${n1((enfDeDesc(x).rolos||[]).reduce((t,r)=>t+r.kg,0))} kg</div>`:''}${x.obs&&x.obs.replace(/Enfesto e-[a-z0-9]+( · )?/i,'')?`<div class="mut" style="font-size:12px">${esc(x.obs.replace(/Enfesto e-[a-z0-9]+( · )?/i,''))}</div>`:''}
     <div class="grid2" style="margin-top:8px"><button class="btn" style="margin:0" onclick="descFim(${x.linha},'Cortado')">✂️ Já cortou</button><button class="btn sec" style="margin:0" onclick="descFim(${x.linha},'Cancelado')">Cancelar</button></div></div>`}).join(''):'<p class="mut" style="margin:4px">Nenhum rolo descansando. Quando colocar tecido para descansar, lance aqui.</p>';
   const F=(D.descanso||[]).filter(x=>x.sit!=='Descansando').slice(-8).reverse();
   if(F.length)h+=`<div class="k" style="margin:14px 4px 6px">Últimos 30 dias</div><div class="card">${F.map(x=>`<div class="row sp" style="font-size:13px;margin:6px 0"><span>${esc(MODN[x.modelo]||x.modelo)} · ${dbr(x.data)}<div class="mut" style="font-size:11.5px">${CORES.filter(c=>+x.rolos[c]).map(c=>c+' '+x.rolos[c]).join(' · ')}</div></span><span class="mut">${esc(x.sit)}${x.fim?' '+dbr(x.fim):''}</span></div>`).join('')}</div>`;
@@ -1365,7 +1397,9 @@ function sDescanso(){const R={};CORES.forEach(c=>{const n=Math.round(num(val('dr
   acao('descansoAdd',P,()=>{(D.descanso=D.descanso||[]).push(Object.assign({linha:0,sit:'Descansando',quem:D.user.nome,hora:''},P,{rolos:Object.assign({Preto:0,Azul:0,Marrom:0,Branco:0},R)}))})}
 async function descFim(linha,sit){if(!linha)return toast('Aguarde salvar e tente de novo');
   if(!await pergunta(sit==='Cortado'?'Esses rolos já foram cortados?':'Cancelar esse descanso? Os rolos voltam a contar como livres.',sit==='Cortado'?'Sim, já cortou':'Cancelar descanso',sit!=='Cortado'))return;
-  acao('descansoFim',{linha,sit},()=>{const x=(D.descanso||[]).find(y=>y.linha===linha);if(x){x.sit=sit;x.fim=hoje()}})}
+  const ef=enfDeDesc((D.descanso||[]).find(y=>y.linha===linha));
+  acao('descansoFim',{linha,sit},()=>{const x=(D.descanso||[]).find(y=>y.linha===linha);if(x){x.sit=sit;x.fim=hoje()}});
+  if(ef&&sit==='Cancelado')prodSet(ef.id,null,'Rolos voltaram a ficar livres')}
 function planoCorte(){
   // igual à planilha: só produz quem cobre menos de (dias − 7 de produção); o lote leva até PA dias de venda
   const need=x=>{const m=+x.media||0,t=(+x.estoque||0)+(+x.producao||0);if(!m||t/m>=PA-7)return 0;return Math.max(0,Math.ceil(m*PA-t))};
@@ -1422,27 +1456,20 @@ function vOficinas(){
 
 // ---------- TECIDO ----------
 function vTecido(){
-  const T=D.tecido;if(!T)return '<p class="mut">Aba ESTOQUE TECIDO não encontrada.</p>';
-  const cs=Object.entries(T.saldo||{}).filter(([k,v])=>v);
-  let h=`<button class="btn" style="margin:0 0 12px" onclick="fTecido()">+ Lançar tecido (chegada / ajuste)</button>
-  <div class="card"><div class="row sp"><div class="k">Rolos em estoque</div><span class="mut" style="font-size:12px">${n1(T.totalKg)} kg${D.user.dono&&T.totalValor?' · '+brl(T.totalValor):''}</span></div><div class="big">${n0(T.totalRolos)}</div>
-  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cs.map(([k,v])=>`<span class="pill">${esc(k)} <b>${n0(v)}</b></span>`).join('')||'<span class="mut">Sem tecido</span>'}</div></div>`;
-  if((T.comprar||[]).length)h+=`<div class="card"><div class="k">Dá para cortar?</div><table style="margin-top:6px"><tr><th style="text-align:left">Tecido → peça</th><th>Tem</th><th>Precisa</th><th>Comprar</th></tr>${T.comprar.map(c=>`<tr><td>${esc(c.tecido)} → ${esc(c.peca)}</td><td>${n0(c.estoque)}</td><td>${n0(c.cortar)}</td><td style="color:${c.falta?'#f07a55':'var(--ok)'};font-weight:700">${c.falta?n0(c.falta):'—'}</td></tr>`).join('')}</table></div>`;
-  if((T.locais||[]).length)h+=`<div class="card"><div class="k">Por local</div>${T.locais.map(l=>`<div class="row sp" style="font-size:13.5px;margin:6px 0"><span>${esc(l.local)} · ${esc(l.cortador)}</span><span><b>${n0(l.rolos)}</b> <span class="mut">${Object.entries(l.cores).map(([k,v])=>k+' '+v).join(', ')}</span></span></div>`).join('')}</div>`;
-  const ini=D.producao.lotes.filter(l=>l.data).slice(-6).reverse();
-  if(ini.length)h+=`<div class="card"><div class="k">Consumo nos últimos lotes</div>${ini.map(l=>`<div class="row sp" style="font-size:13.5px;margin:6px 0"><span>${esc(l.lote)} · ${dbr(l.data)}</span><span><b>${n0(CORES.reduce((s,c)=>s+(l.rolos[c]||0),0))}</b> rolos${l.kg?' · '+n1(l.kg)+' kg':''}${l.kg&&l.totalCortadas?` <span class="mut">${n0(l.totalCortadas/l.kg)} pç/kg</span>`:''}</span></div>`).join('')}</div>`;
-  h+=`<div class="k" style="margin:14px 4px 6px">Movimentações</div><div class="card">${(T.movs||[]).map(m=>`<div class="row sp" style="font-size:13px;margin:6px 0"><span>${dbr(m.data)} · ${esc(m.tipo)}<div class="mut" style="font-size:11.5px">${esc(m.local)} ${m.cortador?'· '+esc(m.cortador):''}${m.obs?' · '+esc(m.obs):''}</div></span><span style="text-align:right"><b style="color:${m.rolos<0?'#f07a55':'var(--ok)'}">${m.rolos>0?'+':''}${n0(m.rolos)}</b> ${esc(m.cor)}${m.kg?`<div class="mut" style="font-size:11.5px">${n1(m.kg)} kg${m.valor?' · '+brl(m.valor):''}</div>`:''}</span></div>`).join('')||'<span class="mut">Nenhuma</span>'}</div>`;
-  return h;
+  if(!TECP.lista&&!TECP.err){tecPool(true);return '<p class="mut">Buscando os rolos da LOGARI no app Tecido…</p>'}
+  const R=tecRolos(),liv=R.filter(r=>!r.uso),cor={};liv.forEach(r=>{(cor[r.cor]=cor[r.cor]||{n:0,kg:0}).n++;cor[r.cor].kg+=r.kg});
+  let h=`<div class="hero"><div class="hl">Rolos livres para enfestar</div><div class="num">${n0(liv.length)}</div><div class="sub">${n1(liv.reduce((s,r)=>s+r.kg,0))} kg · vêm das retiradas da LOGARI no app Tecido</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px">${Object.entries(cor).map(([c,o])=>`<span class="pill">${esc(c)} <b>${o.n}</b> · ${n1(o.kg)} kg</span>`).join('')||'<span class="mut">Nenhum rolo livre.</span>'}</div>
+  <div class="grid2" style="margin:0 0 12px"><button class="btn" style="margin:0" onclick="fEnfesto()">+ Novo enfesto</button><button class="btn sec" style="margin:0" onclick="tecPool(true)">↻ Atualizar</button></div>`;
+  if(TECP.err)h+=`<div class="card alert warn">${esc(TECP.err)}</div>`;
+  const E=enfestos().filter(e=>!e.lote&&!e.cancel);
+  if(E.length)h+=`<div class="k" style="margin:4px 4px 6px">Enfestos descansando</div>`+E.map(e=>`<div class="card"><div class="row sp"><b>${esc(MODN[e.modelo]||e.modelo)} · ${dbr(e.data)}</b><span class="mut">${e.rolos.length} rolos · ${n1(e.rolos.reduce((s,r)=>s+r.kg,0))} kg</span></div><div class="mut" style="font-size:12.5px;margin-top:4px">${resumoCor(e.rolos)}</div><div class="mut" style="font-size:12px;margin-top:4px">Vira lote quando você lançar o corte e marcar este descanso.</div></div>`).join('');
+  (TECP.lista||[]).forEach(v=>{const rs=R.filter(r=>r.v===v);if(!rs.length)return;
+    h+=`<div class="card"><div class="row sp" style="font-size:13px"><b>Retirada ${dbr(v.data)}</b><span class="mut">${brl(+v.precoKg||0)}/kg · ${rs.filter(r=>!r.uso).length} de ${rs.length} livres</span></div>
+    <div class="rtgrid">${rs.map(r=>`<div class="rt ${r.uso?'off':''}"><b>${esc(r.cor)}</b><span>${n1(r.kg)} kg</span>${r.uso?`<small>${esc(r.uso)}</small>`:''}</div>`).join('')}</div></div>`});
+  if(TECP.lista&&!TECP.lista.length)h+='<p class="mut">Nenhuma retirada da LOGARI com rolos pesados no app Tecido.</p>';
+  return h+`<div class="mut" style="font-size:12px;margin:10px 4px">O único estoque de tecido é o do app Tecido. Quando você retira lá para a LOGARI, os rolos aparecem aqui e você divide em quantos enfestos quiser.</div>`;
 }
-function fTecido(){const L=(D.tecido&&D.tecido.listas)||{},sel=(id,a,ph)=>a&&a.length?`<select id="${id}">${a.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`:`<input id="${id}" placeholder="${ph||''}">`;
-  const tipos=(L.tipo||[]).length?L.tipo:['Chegada','Contagem','Ajuste'];
-  open_(`<h2>Lançar tecido</h2><div class="grid2"><div><label>Data</label><input id="tdata" type="date" value="${hoje()}"></div><div><label>Tipo</label>${sel('ttipo',tipos)}</div>
-  <div><label>Local</label>${sel('tloc',L.local)}</div><div><label>Cortador</label>${sel('tcort',L.cortador)}</div>
-  <div><label>Cor do tecido</label>${sel('tcor',L.cor,'ex: Preto')}</div><div><label>Rolos (+ entra, − sai)</label><input id="trol" inputmode="decimal" placeholder="ex: 10"></div>
-  <div><label>Kilos (opcional)</label><input id="tkg" inputmode="decimal"></div>${D.user.dono?`<div><label>Valor R$ (opcional)</label><input id="tval" inputmode="decimal"></div>`:'<div></div>'}</div>
-  <label>Observação</label><input id="tobs" placeholder="ex: NF 1234"><button class="btn" onclick="sTecido()">Salvar</button>`)}
-function sTecido(){const rol=num(val('trol'));if(!rol)return toast('Informe os rolos');const P={data:val('tdata'),tipo:val('ttipo'),local:val('tloc'),cortador:val('tcort'),cor:val('tcor'),rolos:rol,kg:num(val('tkg')),valor:$('#tval')?num(val('tval')):0,obs:val('tobs')};
-  acao('novoTecido',P,()=>{const T=D.tecido;if(T){T.movs.unshift(Object.assign({},P));T.saldo[P.cor]=(T.saldo[P.cor]||0)+rol;T.totalRolos=(T.totalRolos||0)+rol}})}
 
 // ---------- USUÁRIOS + HISTÓRICO (dono) ----------
 function vUsuarios(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';
