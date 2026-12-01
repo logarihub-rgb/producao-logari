@@ -1037,7 +1037,8 @@ async function fEnfesto(){if(!TECP.lista)await tecPool(true);const liv=tecRolos(
   <div class="card" id="ensum" style="font-size:14px;margin-top:10px"></div><label>Observação</label><input id="enobs" placeholder="opcional">
   <label class="rt" style="flex-direction:row;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="ensan" checked><b>Cortar na Sandel</b><small style="margin-left:auto">desmarque se for cortar em outro lugar</small></label>
   <button class="btn" onclick="sEnfesto()">Colocar para descansar</button>`);enSoma()}
-function enSel(){return tecRolos().filter(r=>EN_S.has(r.k)).map(r=>({k:r.k,cor:r.cor,kg:r.kg,precoKg:r.precoKg,compra:r.compra}))}
+function codCompraT(x){const p=String(x.protocolo||'');return p&&!/enviando/.test(p)?p:(x.tipo==='pronta'?'PE':'EN')+'-'+String(x.aba||'').replace(/\s+/g,'').slice(0,8)+'-'+x.linha}
+function enSel(){return tecRolos().filter(r=>EN_S.has(r.k)).map(r=>({k:r.k,cor:r.cor,kg:r.kg,precoKg:r.precoKg,compra:r.compra,cod:codCompraT(r.v)}))}
 function enSoma(){const L=enSel(),e=$('#ensum');if(!e)return;const kg=L.reduce((s,r)=>s+r.kg,0);e.innerHTML=L.length?`<b>${L.length} rolos · ${n1(kg)} kg</b>${D.user.dono?' · '+brl(L.reduce((s,r)=>s+r.kg*r.precoKg,0)):''}<div class="mut" style="font-size:12.5px">${resumoCor(L)}</div>`:'<span class="mut">Toque nos rolos deste enfesto.</span>'}
 function sEnfesto(){const L=enSel();if(!L.length)return toast('Marque os rolos');const id='e-'+uidP(),mod=val('enmod'),dt=val('endt')||hoje(),ob=val('enobs'),san=!$('#ensan')||$('#ensan').checked,R={},fora=[];
   L.forEach(r=>{const c=corPeca(r.cor);if(c)R[c]=(R[c]||0)+1;else fora.push(r.cor)});
@@ -1057,7 +1058,7 @@ async function sanCli(S){let c=(S.clientes||[]).find(x=>/^\s*logari\s*$/i.test(x
 async function sanFila(eid){const e=PAPP()[eid];if(!e||e.sandel)return;const S=(await sanCall('dados',{})).data||{},cli=await sanCli(S);
   const cores={};(e.rolos||[]).forEach(r=>{const c=String(r.cor||'').trim();cores[c]=(cores[c]||0)+1});
   const id='lp-'+eid.slice(2),fila=(S.cortes||[]).reduce((m,c)=>Math.max(m,+c.fila||0),0)+1;
-  const rec={id,cod:e.cod,cli:cli.id,data:e.data,modelo:MODN[e.modelo]||e.modelo,ref:'',enc:{},ret:{},cores:Object.entries(cores).map(([cor,n])=>({cor,rolos:n,folhas:0})),preco:+cli.preco||CFGP().corteUn,fila,obs:'Ordem '+e.cod+' do app Produção Logari',origem:'producao-logari'};
+  const rec={id,cod:e.cod,cli:cli.id,data:e.data,modelo:MODN[e.modelo]||e.modelo,ref:'',enc:{},ret:{},cores:Object.entries(cores).map(([cor,n])=>({cor,rolos:n,folhas:0})),preco:+cli.preco||CFGP().corteUn,fila,obs:'Ordem '+e.cod+' do app Produção Logari',origem:'producao-logari',compras:(e.rolos||[]).filter(r=>r.cod).map(r=>({cod:r.cod,cor:String(r.cor||'').trim()}))};
   await sanCall('put',{tab:'cortes',rec});prodSet(eid,Object.assign({},PAPP()[eid],{sandel:id}),e.cod+' na fila da Sandel')}
 const sanLog=c=>{const o=[];for(const l of (c.log||[])){if(l.t==='x'){for(let j=o.length-1;j>=0;j--)if(o[j].e===l.e){o.splice(j,1);break}}else o.push(l)}return o};
 const sanCortado=c=>{const L=sanLog(c).filter(x=>x.e==='corte'),u=L[L.length-1];return !!u&&u.t==='f'?(u.d||u.data||String(u.em||u.ts||'').slice(0,10)||hoje()):''};
