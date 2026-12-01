@@ -442,6 +442,7 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
 @media (max-width:600px){.lgp .p2{grid-template-columns:1fr;gap:4px}.lgp .kp{grid-template-columns:1fr 1fr}.paper.lgp{padding:16px}}
 @media (max-width:600px){.grid2:has(.lgr){grid-template-columns:1fr}}
 /*/LG2*/
+.rtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px}.rt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line,#333);border-radius:10px;padding:8px;font-size:13px;cursor:pointer;position:relative}.rt input{position:absolute;top:8px;right:8px;width:auto;margin:0}.rt.off{opacity:.4}.rt small{font-size:10px;opacity:.7}.rt span{opacity:.7;font-size:12px}
 </style>
 </head>
 <body>
@@ -867,7 +868,7 @@ function vProducao(){
   P.lotes.slice().reverse().forEach(l=>{
     const ch=l.totalCortadas?Math.max(0,l.totalCortadas-l.falta):0,pct=l.totalCortadas?ch/l.totalCortadas*100:0;
     h+=`<div class="card ${l.pend?'pend':''}"><div class="row sp"><b style="font:800 22px var(--serif);color:var(--acc)">${esc(l.lote)}</b><span class="pill ${/conclu|ok|✅/i.test(l.situacao)?'ok':'pe'}">${esc(l.situacao||'—')}</span></div>
-    <div class="mut" style="font-size:13px">Corte ${dbr(l.data)} · risco ${n1(l.risco)} m${l.mkg?' · '+n1(l.mkg)+' m/kg':''}</div>${l.pend?'':prazoHTML(l)+(dono?custoLinha(l):'')}
+    <div class="mut" style="font-size:13px">Corte ${dbr(l.data)} · risco ${n1(l.risco)} m${l.mkg?' · '+n1(l.mkg)+' m/kg':''}</div>${l.pend?'':prazoHTML(l)+(dono?custoLinha(l)+rolosTecLinha(l):'')}
     <div class="prog"><i style="width:${pct}%"></i></div>
     <div class="row sp" style="font-size:13px"><span>${n0(ch)} de ${n0(l.totalCortadas)} peças chegaram</span><b style="color:${l.falta?'var(--warn)':'var(--ok)'}">falta ${n0(l.falta)}</b></div>${l.pend?'':etapasHTML(l)}${PX[l.lote]?`
     <table style="margin-top:8px"><tr><th></th>${CORES.map(c=>`<th><span class="dot" style="background:${COR_HEX[c]}"></span></th>`).join('')}</tr>
@@ -999,6 +1000,35 @@ async function sEntrega(){
 const PAPP=()=>D.prodapp||(D.prodapp={});
 const CFGP=()=>Object.assign({corteUn:0.4,prazoDias:7},PAPP().cfg||{});
 const LP=lote=>PAPP()[lote]||{};
+// ---- ROLOS DO APP TECIDO (vendas para a LOGARI a preço de custo) ----
+const TEC_API='https://script.google.com/macros/s/AKfycbyQv3EXg8p4_41qEuMetFS5D7rf9SCjlbpyPJ3i71U3NaOEJM9qj5SaHOn49GnSwUYc/exec';
+async function tecLogari(){let pin=null;try{pin=localStorage.getItem('tec_pin')}catch(e){}
+  if(!pin){pin=prompt('Senha (PIN) do app Tecido:');if(!pin)throw new Error('Sem a senha do app Tecido.')}
+  const r=await fetch(TEC_API,{method:'POST',body:JSON.stringify({pin,action:'dados',p:{force:false,ev:''}}),redirect:'follow'});
+  const j=await r.json();if(!j||!j.ok){try{localStorage.removeItem('tec_pin')}catch(e){}throw new Error((j&&j.erro)||'Erro no app Tecido')}
+  try{localStorage.setItem('tec_pin',pin)}catch(e){}
+  const d=j.data,lista=[...(d.vendas||[]),...((d.inv&&d.inv.retiradas)||[])];
+  return lista.filter(v=>/^\s*logari\s*$/i.test(v.cliente||'')&&(v.rolos||[]).length).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))}
+function rolosTecUsados(exceto){const u={};D.producao.lotes.forEach(l=>{if(l.lote!==exceto)(LP(l.lote).rolosTec||[]).forEach(r=>u[r.k]=l.lote)});return u}
+function rolosTecLinha(l){const R=LP(l.lote).rolosTec||[],kg=R.reduce((s,r)=>s+(+r.kg||0),0);
+  const cor={};R.forEach(r=>cor[r.cor]=(cor[r.cor]||0)+1);
+  return `<button class="btn sec" style="margin:8px 0 0;padding:9px;font-size:13px" onclick="fRolosTec('${esc(l.lote)}')">🧵 ${R.length?`Rolos do app Tecido: ${R.length} (${n1(kg)} kg) · alterar`:'Escolher rolos do app Tecido'}</button>${R.length?`<div class="mut" style="font-size:12px;margin-top:3px">${Object.entries(cor).map(([c,n])=>esc(c)+' '+n).join(' · ')}</div>`:''}`}
+let RT_C=[],RT_S=new Set();
+async function fRolosTec(lote){toast('Buscando rolos no app Tecido…');
+  try{RT_C=await tecLogari()}catch(e){return toast(e.message)}
+  if(!RT_C.length)return toast('Nenhuma venda para a LOGARI com rolos pesados no app Tecido.');
+  const us=rolosTecUsados(lote);RT_S=new Set((LP(lote).rolosTec||[]).map(r=>r.k));const key=(v,i)=>v.aba+'|'+v.linha+'|'+i;
+  open_(`<h2>Rolos do app Tecido · ${esc(lote)}</h2><p class="mut" style="font-size:13px">Marque os rolos usados neste corte. O tecido do lote passa a ser a soma deles, ao preço de custo.</p>
+  ${RT_C.map(v=>`<div class="card" style="padding:10px"><div class="row sp" style="font-size:13px"><b>LOGARI · ${dbr(v.data)}</b><span class="mut">${brl(+v.precoKg||0)}/kg · ${(v.rolos||[]).length} rolos</span></div>
+  <div class="rtgrid">${(v.rolos||[]).map((r,i)=>{const k=key(v,i),em=us[k];return `<label class="rt ${em?'off':''}"><input type="checkbox" data-rt="${esc(k)}" ${RT_S.has(k)?'checked':''} ${em?'disabled':''} onchange="rtMarca(this)"><b>${esc(r.cor)}</b><span>${n1(+r.kg||0)} kg</span>${em?`<small>em ${esc(em)}</small>`:''}</label>`}).join('')}</div></div>`).join('')}
+  <div class="card" id="rtsum" style="font-size:14px"></div><button class="btn" onclick="sRolosTec('${esc(lote)}')">Salvar rolos</button>`);rtSoma()}
+function rtMarca(c){c.checked?RT_S.add(c.dataset.rt):RT_S.delete(c.dataset.rt);rtSoma()}
+function rtLista(){const L=[];RT_C.forEach(v=>(v.rolos||[]).forEach((r,i)=>{const k=v.aba+'|'+v.linha+'|'+i;if(RT_S.has(k))L.push({k,cor:r.cor,kg:+r.kg||0,precoKg:+v.precoKg||0,compra:v.data})}));return L}
+function rtSoma(){const L=rtLista(),kg=L.reduce((s,r)=>s+r.kg,0),v=L.reduce((s,r)=>s+r.kg*r.precoKg,0),e=$('#rtsum');if(e)e.innerHTML=L.length?`<b>${L.length} rolos · ${n1(kg)} kg</b> · ${brl(v)} de tecido neste lote`:'<span class="mut">Toque nos rolos usados neste lote.</span>'}
+function sRolosTec(lote){const L=rtLista(),d=Object.assign({},LP(lote));d.rolosTec=L;
+  if(L.length)d.tecido=Math.round(L.reduce((s,r)=>s+r.kg*r.precoKg,0)*100)/100;else{delete d.rolosTec;d.tecido=''}
+  prodSet(lote,d,L.length?L.length+' rolos ligados ao '+lote:'Rolos removidos do '+lote)}
+
 const uidP=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function prodSet(id,data,msg){acao('prodSet',{id,data,msg},()=>{if(data===null)delete PAPP()[id];else PAPP()[id]=data})}
 function fechadoL(l){return etapaLote(l).est>=4}
