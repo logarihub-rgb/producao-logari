@@ -922,7 +922,7 @@ function fReal(lote){const l=D.producao.lotes.find(x=>x.lote===lote);
 function sReal(lote){const R=leReal();if(!R.length)return toast('Informe as peças');
   acao('corteReal',{lote,real:R},()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});e.real[lote]=R;const l=D.producao.lotes.find(x=>x.lote===lote);if(l){l.totalCortadas=R.reduce((s,x)=>s+x.qtd,0)}})}
 function marcaDesc(){const R={};CORES.forEach(c=>R[c]=0);document.querySelectorAll('.ldesc:checked').forEach(i=>{const x=(D.descanso||[]).find(y=>y.linha===+i.value);if(x)CORES.forEach(c=>R[c]+=+x.rolos[c]||0)});CORES.forEach(c=>{$('#lr_'+c).value=R[c]||''})}
-function proxLote(){const ns=D.producao.lotes.map(l=>+(/^P(\d+)$/i.exec(l.lote)||[0,0])[1]);return 'P'+((Math.max(0,...ns))+1)}
+function proxLote(){const ns=D.producao.lotes.map(l=>+(/^(?:LOG-?)?P(\d+)$/i.exec(l.lote)||[0,0])[1]);return 'Log-P'+((Math.max(0,...ns))+1)}
 function fLote(){
   const enc=['Malta R1','Malta R3','Mulc R1','Mulc R3','Ret R1','Ret R3'];
   const box=(id,lab)=>`<div><label>${lab}</label><input id="${id}" inputmode="decimal" placeholder="0"></div>`;
@@ -1021,7 +1021,7 @@ async function tecPool(force){if(!force&&TECP.lista&&Date.now()-TECP.t<120000)re
 const corPeca=c=>{const x=String(c||'').trim().toLowerCase();if(/marinho|azul/.test(x))return 'Azul';if(/preto/.test(x))return 'Preto';if(/marrom/.test(x))return 'Marrom';if(/branco/.test(x))return 'Branco';return ''};
 function enfestos(){return Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>Object.assign({id:k,rolos:[]},PAPP()[k]))}
 function tecRolos(){const u=rolosTecUsados();enfestos().forEach(e=>{if(!e.lote&&!e.cancel)(e.rolos||[]).forEach(r=>{if(!u[r.k])u[r.k]='enfesto '+(MODN[e.modelo]||e.modelo)})});
-  const L=[];(TECP.lista||[]).forEach(v=>(v.rolos||[]).forEach((r,i)=>{const k=v.aba+'|'+v.linha+'|'+i;L.push({k,v,cor:r.cor,kg:+r.kg||0,precoKg:+v.precoKg||0,compra:v.data,uso:u[k]?(/^P/i.test(u[k])?'em '+u[k]:u[k]):''})}));return L}
+  const L=[];(TECP.lista||[]).forEach(v=>(v.rolos||[]).forEach((r,i)=>{const k=v.aba+'|'+v.linha+'|'+i;L.push({k,v,cor:r.cor,kg:+r.kg||0,precoKg:+v.precoKg||0,compra:v.data,uso:u[k]?(/^(LOG-?)?P\d/i.test(u[k])?'em '+u[k]:u[k]):''})}));return L}
 const resumoCor=R=>{const c={};R.forEach(r=>c[r.cor]=(c[r.cor]||0)+1);return Object.entries(c).map(([k,n])=>esc(k)+' '+n).join(' · ')};
 let EN_S=new Set();
 async function fEnfesto(){if(!TECP.lista)await tecPool(true);const liv=tecRolos().filter(r=>!r.uso);if(!liv.length)return toast('Nenhum rolo livre. Retire tecido para a LOGARI no app Tecido.');
