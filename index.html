@@ -574,7 +574,7 @@ async function carregar(force){
   catch(e){if(/PIN/.test(e.message)){store('prd_pin');store(CK());location.reload();return}toast(D?'Sem conexão — mostrando dados salvos':e.message)}
   finally{CARR=false;sync(false);loading(false);processaFila()}
 }
-function setD(d,doCache){D=d;if(!doCache){store(CK(),JSON.stringify(d));store('prd_t',String(Date.now()))}$('#sub').textContent=d.user.nome+' · '+d.atualizado.slice(-5);render()}
+function setD(d,doCache){D=d;if(!doCache){store(CK(),JSON.stringify(d));store('prd_t',String(Date.now()));setTimeout(sanVolta,1500)}$('#sub').textContent=d.user.nome+' · '+d.atualizado.slice(-5);render()}
 // fila de lançamentos: salva na hora no celular e envia por trás
 function fila(){try{return JSON.parse(getStore('prd_fila')||'[]')}catch(e){return[]}}
 function setFila(f){store('prd_fila',f.length?JSON.stringify(f):undefined)}
@@ -923,7 +923,7 @@ function fReal(lote){const l=D.producao.lotes.find(x=>x.lote===lote);
 function sReal(lote){const R=leReal();if(!R.length)return toast('Informe as peças');
   acao('corteReal',{lote,real:R},()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});e.real[lote]=R;const l=D.producao.lotes.find(x=>x.lote===lote);if(l){l.totalCortadas=R.reduce((s,x)=>s+x.qtd,0)}})}
 function marcaDesc(){const R={};CORES.forEach(c=>R[c]=0);document.querySelectorAll('.ldesc:checked').forEach(i=>{const x=(D.descanso||[]).find(y=>y.linha===+i.value);if(x)CORES.forEach(c=>R[c]+=+x.rolos[c]||0)});CORES.forEach(c=>{$('#lr_'+c).value=R[c]||''})}
-function proxLote(){const ns=D.producao.lotes.map(l=>+(/^(?:LOG-?)?P(\d+)$/i.exec(l.lote)||[0,0])[1]);return 'Log-P'+((Math.max(0,...ns))+1)}
+function proxLote(){const cs=D.producao.lotes.map(l=>l.lote).concat(Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>PAPP()[k].cod||''));const ns=cs.map(c=>+(/^(?:LOG-?)?P(\d+)$/i.exec(c)||[0,0])[1]);return 'Log-P'+((Math.max(0,...ns))+1)}
 function fLote(){
   const enc=['Malta R1','Malta R3','Mulc R1','Mulc R3','Ret R1','Ret R3'];
   const box=(id,lab)=>`<div><label>${lab}</label><input id="${id}" inputmode="decimal" placeholder="0"></div>`;
@@ -1036,10 +1036,42 @@ function enSel(){return tecRolos().filter(r=>EN_S.has(r.k)).map(r=>({k:r.k,cor:r
 function enSoma(){const L=enSel(),e=$('#ensum');if(!e)return;const kg=L.reduce((s,r)=>s+r.kg,0);e.innerHTML=L.length?`<b>${L.length} rolos · ${n1(kg)} kg</b>${D.user.dono?' · '+brl(L.reduce((s,r)=>s+r.kg*r.precoKg,0)):''}<div class="mut" style="font-size:12.5px">${resumoCor(L)}</div>`:'<span class="mut">Toque nos rolos deste enfesto.</span>'}
 function sEnfesto(){const L=enSel();if(!L.length)return toast('Marque os rolos');const id='e-'+uidP(),mod=val('enmod'),dt=val('endt')||hoje(),ob=val('enobs'),R={},fora=[];
   L.forEach(r=>{const c=corPeca(r.cor);if(c)R[c]=(R[c]||0)+1;else fora.push(r.cor)});
-  close_();prodSet(id,{data:dt,modelo:mod,rolos:L},'Enfesto salvo');
+  const cod=proxLote();close_();prodSet(id,{data:dt,modelo:mod,rolos:L,cod},cod+' aberto');sanFila(id).catch(e=>toast('Sandel: '+e.message));
   const obs=['Enfesto '+id].concat(fora.length?['outras cores: '+fora.join(', ')]:[]).concat(ob?[ob]:[]).join(' · ');
   if(Object.keys(R).length)acao('descansoAdd',{data:dt,modelo:mod,rolos:R,obs},()=>{(D.descanso=D.descanso||[]).push({linha:0,sit:'Descansando',quem:D.user.nome,hora:'',data:dt,modelo:mod,obs,rolos:Object.assign({Preto:0,Azul:0,Marrom:0,Branco:0},R)})});
 }
+/* ---- SANDEL: a ordem Log-P entra na fila do corte e volta cortada ---- */
+const SAN_API='https://script.google.com/macros/s/AKfycbyxHiOKRZYJDbcumVw15mSdiRDdMSg2b752QJViz10_kH1_UuosrjnTegTtE0xug4Rl/exec';
+async function sanCall(action,p){let pin=null;try{pin=localStorage.getItem('san_pin')||localStorage.getItem('cor_pin')}catch(e){}
+  if(!pin){pin=prompt('Senha (PIN) do app Sandel:');if(!pin)throw new Error('Sem a senha da Sandel.')}
+  const r=await fetch(SAN_API,{method:'POST',body:JSON.stringify({pin,action,p:p||{}}),redirect:'follow'});const j=await r.json();
+  if(!j||!j.ok){if(/PIN/i.test((j&&j.erro)||''))try{localStorage.removeItem('san_pin')}catch(e){}throw new Error((j&&j.erro)||'Erro na Sandel')}
+  try{localStorage.setItem('san_pin',pin)}catch(e){}return j}
+async function sanCli(S){let c=(S.clientes||[]).find(x=>/^\s*logari\s*$/i.test(x.nome||''));
+  if(!c){c={id:'cli-logari',nome:'LOGARI',tel:'',preco:CFGP().corteUn,fora:false,chave:Math.random().toString(36).slice(2,10)};await sanCall('put',{tab:'clientes',rec:c})}return c}
+async function sanFila(eid){const e=PAPP()[eid];if(!e||e.sandel)return;const S=(await sanCall('dados',{})).data||{},cli=await sanCli(S);
+  const cores={};(e.rolos||[]).forEach(r=>{const c=String(r.cor||'').trim();cores[c]=(cores[c]||0)+1});
+  const id='lp-'+eid.slice(2),fila=(S.cortes||[]).reduce((m,c)=>Math.max(m,+c.fila||0),0)+1;
+  const rec={id,cod:e.cod,cli:cli.id,data:e.data,modelo:MODN[e.modelo]||e.modelo,ref:'',enc:{},ret:{},cores:Object.entries(cores).map(([cor,n])=>({cor,rolos:n,folhas:0})),preco:+cli.preco||CFGP().corteUn,fila,obs:'Ordem '+e.cod+' do app Produção Logari',origem:'producao-logari'};
+  await sanCall('put',{tab:'cortes',rec});prodSet(eid,Object.assign({},PAPP()[eid],{sandel:id}),e.cod+' na fila da Sandel')}
+const sanLog=c=>{const o=[];for(const l of (c.log||[])){if(l.t==='x'){for(let j=o.length-1;j>=0;j--)if(o[j].e===l.e){o.splice(j,1);break}}else o.push(l)}return o};
+const sanCortado=c=>{const L=sanLog(c).filter(x=>x.e==='corte'),u=L[L.length-1];return !!u&&u.t==='f'?(u.d||u.data||String(u.em||u.ts||'').slice(0,10)||hoje()):''};
+let SAN_OK=0;
+async function sanVolta(){if(SAN_OK||!D||!D.user.dono||fila().length)return;const E=enfestos().filter(e=>e.sandel&&!e.lote);if(!E.length)return;
+  let pin=null;try{pin=localStorage.getItem('san_pin')||localStorage.getItem('cor_pin')}catch(e){}if(!pin)return;
+  SAN_OK=1;let S;try{S=(await sanCall('dados',{})).data||{}}catch(e){SAN_OK=0;return}SAN_OK=0;
+  E.forEach(e=>{const c=(S.cortes||[]).find(x=>x.id===e.sandel);if(!c)return;const dt=sanCortado(c);if(!dt)return;
+    if(D.producao.lotes.some(l=>l.lote===e.cod)){prodSet(e.id,Object.assign({},PAPP()[e.id],{lote:e.cod}),'');return}
+    const T=Object.keys(Object.assign({},c.enc||{},c.ret||{})).filter(t=>(+(c.enc||{})[t]||0)+(+(c.ret||{})[t]||0)>0);
+    const enc={},rolos={Preto:0,Azul:0,Marrom:0,Branco:0},folhas={Preto:0,Azul:0,Marrom:0,Branco:0},real=[];
+    T.forEach(t=>{if(+(c.enc||{})[t])enc[e.modelo+' '+t]=+c.enc[t]});
+    (c.cores||[]).forEach(x=>{const k=corPeca(x.cor);if(!k)return;rolos[k]+=+x.rolos||0;folhas[k]+=+x.folhas||0;
+      T.forEach(t=>{const q=(+x.folhas||0)*(+(c.enc||{})[t]||0)+(+x.fret||0)*(+(c.ret||{})[t]||0);if(q)real.push({modelo:e.modelo,tam:TAMF(t),cor:k,qtd:q})})});
+    const desc=(D.descanso||[]).filter(x=>x.sit==='Descansando'&&enfDeDesc(x)&&enfDeDesc(x).id===e.id).map(x=>x.linha).filter(Boolean);
+    const RT=e.rolos||[],P={lote:e.cod,data:String(dt).slice(0,10),risco:+c.comp||0,encaixe:enc,rolos,folhas,kg:Math.round(RT.reduce((s,r)=>s+r.kg,0)*10)/10,valorTecido:Math.round(RT.reduce((s,r)=>s+r.kg*r.precoKg,0)*100)/100,real,descanso:desc};
+    acao('novoLote',P,()=>{desc.forEach(n=>{const x=(D.descanso||[]).find(y=>y.linha===n);if(x){x.sit='Cortado';x.fim=hoje()}});D.producao.lotes.push({lote:P.lote,data:P.data,risco:P.risco,encaixe:enc,rolos,folhas,cortadas:{},totalCortadas:real.reduce((s,r)=>s+r.qtd,0),falta:0,situacao:'salvando…',pend:true})});
+    prodSet(P.lote,Object.assign({},LP(P.lote),{rolosTec:RT,tecido:P.valorTecido,sandel:c.id}),'');
+    prodSet(e.id,Object.assign({},PAPP()[e.id],{lote:P.lote}),e.cod+' cortado na Sandel: lote lançado')})}
 const enfDeDesc=x=>{const m=/Enfesto (e-[a-z0-9]+)/i.exec((x&&x.obs)||'');return m?enfestos().find(e=>e.id===m[1]):null};
 function rolosTecUsados(exceto){const u={};D.producao.lotes.forEach(l=>{if(l.lote!==exceto)(LP(l.lote).rolosTec||[]).forEach(r=>u[r.k]=l.lote)});return u}
 function rolosTecLinha(l){const R=LP(l.lote).rolosTec||[],kg=R.reduce((s,r)=>s+(+r.kg||0),0);
@@ -1464,7 +1496,7 @@ function vTecido(){
   <div class="grid2" style="margin:0 0 12px"><button class="btn" style="margin:0" onclick="fEnfesto()">+ Novo enfesto</button><button class="btn sec" style="margin:0" onclick="tecPool(true)">↻ Atualizar</button></div>`;
   if(TECP.err)h+=`<div class="card alert warn">${esc(TECP.err)}</div>`;
   const E=enfestos().filter(e=>!e.lote&&!e.cancel);
-  if(E.length)h+=`<div class="k" style="margin:4px 4px 6px">Enfestos descansando</div>`+E.map(e=>`<div class="card"><div class="row sp"><b>${esc(MODN[e.modelo]||e.modelo)} · ${dbr(e.data)}</b><span class="mut">${e.rolos.length} rolos · ${n1(e.rolos.reduce((s,r)=>s+r.kg,0))} kg</span></div><div class="mut" style="font-size:12.5px;margin-top:4px">${resumoCor(e.rolos)}</div><div class="mut" style="font-size:12px;margin-top:4px">Vira lote quando você lançar o corte e marcar este descanso.</div></div>`).join('');
+  if(E.length)h+=`<div class="k" style="margin:4px 4px 6px">Ordens de produção abertas</div>`+E.map(e=>`<div class="card"><div class="row sp"><b>${e.cod?esc(e.cod)+' · ':''}${esc(MODN[e.modelo]||e.modelo)} · ${dbr(e.data)}</b><span class="mut">${e.rolos.length} rolos · ${n1(e.rolos.reduce((s,r)=>s+r.kg,0))} kg</span></div><div class="mut" style="font-size:12.5px;margin-top:4px">${resumoCor(e.rolos)}</div><div class="mut" style="font-size:12px;margin-top:4px">${e.sandel?'✂️ Na fila da Sandel. Quando o corte terminar lá, o lote entra aqui sozinho.':`<button class="lk" onclick="sanFila('${e.id}').catch(x=>toast(x.message))">Mandar para a fila da Sandel</button>`}</div></div>`).join('');
   (TECP.lista||[]).forEach(v=>{const rs=R.filter(r=>r.v===v);if(!rs.length)return;
     h+=`<div class="card"><div class="row sp" style="font-size:13px"><b>Retirada ${dbr(v.data)}</b><span class="mut">${brl(+v.precoKg||0)}/kg · ${rs.filter(r=>!r.uso).length} de ${rs.length} livres</span></div>
     <div class="rtgrid">${rs.map(r=>`<div class="rt ${r.uso?'off':''}"><b>${esc(r.cor)}</b><span>${n1(r.kg)} kg</span>${r.uso?`<small>${esc(r.uso)}</small>`:''}</div>`).join('')}</div></div>`});
