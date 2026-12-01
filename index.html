@@ -195,7 +195,8 @@ nav button{position:relative}nav .bdg{position:absolute;top:4px;left:calc(50% + 
 .tile.vz{opacity:.25}
 .leg{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--mut);margin:4px 0 12px}.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 /* assistente */
-.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:130px}
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:130px;min-height:calc(100vh - 290px);min-height:calc(100dvh - 290px);justify-content:flex-end}
+.masb{border:0;background:transparent;padding:0;cursor:pointer;display:flex;align-items:center;border-radius:50%;transition:transform .15s}.masb svg{width:34px;height:34px;display:block}.masb:active{transform:scale(.92)}.masb.on{box-shadow:0 0 0 2px var(--acc)}
 .bav{display:flex;gap:8px;align-items:flex-end}.bav svg{width:30px;height:30px;flex:none}.qa i svg{width:26px;height:26px;display:block;margin:0 auto}
 .msg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:normal}
 .msg.eu{align-self:flex-end;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:4px;font-weight:600}
@@ -456,7 +457,7 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
   <p id="lerr" style="color:var(--bad)"></p>
 </div>
 <div id="app" style="display:none">
-  <header><div><h1>Produção</h1><small id="sub"></small><span id="sync" class="sync"></span></div><button onclick="carregar(true)" style="background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--acc);font:inherit;font-size:12px">↻ Atualizar</button></header>
+  <header><div><h1>Produção</h1><small id="sub"></small><span id="sync" class="sync"></span></div><div style="display:flex;align-items:center;gap:8px"><button class="masb" id="masb" onclick="ir('assist')" aria-label="Assistente Vértice" title="Assistente"></button><button onclick="carregar(true)" style="background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--acc);font:inherit;font-size:12px">↻ Atualizar</button></div></header>
   <main id="view"></main>
   <nav>
     <button data-t="producao" onclick="ir('producao')"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>Lotes</button>
@@ -591,7 +592,7 @@ function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
 const VIEWS={financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>vConfigP(),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),oficinas:()=>vOficinas(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const NAVOF={servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
-function render(){if(!D)return;const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
+function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
   let h='';try{h=VIEWS[TAB]()}catch(e){h='<p class="mut">Erro ao montar a tela: '+esc(e.message)+'</p>'}
   if(TAB==='assist'){$('#view').innerHTML=vFila()+h;fimChat();return}
