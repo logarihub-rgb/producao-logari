@@ -445,6 +445,20 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
 @media (max-width:600px){.grid2:has(.lgr){grid-template-columns:1fr}}
 /*/LG2*/
 .rtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px}.rt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line,#333);border-radius:10px;padding:8px;font-size:13px;cursor:pointer;position:relative}.rt input{position:absolute;top:8px;right:8px;width:auto;margin:0}.rt.off{opacity:.4}.rt small{font-size:10px;opacity:.7}.rt span{opacity:.7;font-size:12px}
+.lgtr{display:grid;gap:2px;margin:12px 0 6px}
+.lgtr .ts{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;position:relative;min-width:0;color:var(--mut)}
+.lgtr .ts:not(:last-child)::after{content:"";position:absolute;top:13px;left:calc(50% + 16px);right:calc(-50% + 16px);height:3px;border-radius:2px;background:var(--line)}
+.lgtr .ts.done:not(:last-child)::after{background:var(--acc)}
+.lgtr .ts i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12.5px;border:2px solid var(--line);background:var(--card);color:var(--mut)}
+.lgtr .ts.done i{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.lgtr .ts.now i{border-color:var(--acc);color:var(--acc)}
+.lgtr .ts.done,.lgtr .ts.now{color:var(--ink)}.lgtr .ts.now b{color:var(--acc)}
+.lgtr .ts.pay.done i{background:var(--ok);border-color:var(--ok);color:#14120e}
+.lgtr .ts b{font-size:12px;font-weight:700;line-height:1.15}
+.lgtr .ts small{font-size:11px;color:var(--mut);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lgtr .pa{font-style:normal;font-size:11px;line-height:1.2;color:var(--mut)}
+.lgtr .pa.ok{color:var(--ok)}.lgtr .pa.ab{color:var(--warn);font-weight:700}
+.lgtr .ts[onclick]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -898,9 +912,30 @@ function etapaLote(l){const env=(ETP().envios[l.lote]||[]),E=D.entregas.itens.fi
   const est=fechado?4:chegou>0?3:enviado>0?2:tot>0?1:0;
   const datas=[l.data,env.map(x=>x.data).sort()[0],E.map(e=>e.data).sort().slice(-1)[0]];
   return{env,E,tot,enviado,faltaEnviar:Math.max(0,tot-enviado),chegou,def,ofs,est,real:!!(ETP().real[l.lote]||[]).length,ult:[...datas].filter(Boolean).sort().slice(-1)[0]};}
-function etapasHTML(l){const t=etapaLote(l),st=[['✂️','Cortado',dbr(l.data)],['🚚','Oficina',t.enviado?n0(t.enviado)+' pç':'—'],['📦','Chegando',t.chegou?n0(t.chegou)+' pç':'—'],['✔','Fechado','']];
+const brl0=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
+function pagLote(l){const c=custoL(l),x=LP(l.lote);
+  /* corte: pagamentos do próprio lote primeiro; os "gerais" cobrem os lotes mais antigos */
+  const Ls=D.producao.lotes.slice().sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))),P=cortePags();let ger=P.filter(p=>!p.lote).reduce((s,p)=>s+(+p.valor||0),0),corteAb=0;
+  Ls.forEach(o=>{const dv=custoL(o).corte,pr=P.filter(p=>p.lote===o.lote).reduce((s,p)=>s+(+p.valor||0),0);let ab=Math.max(0,dv-pr);const u=Math.min(ab,ger);ger-=u;ab-=u;if(o.lote===l.lote)corteAb=ab});
+  /* costura: cada entrega cai na semana do PAGAMENTO e na oficina; paga se a oficina daquela semana está paga */
+  const E=(D.entregas.itens||[]).filter(e=>e.lote===l.lote);let cosAb=0;
+  E.forEach(e=>{const b=(D.pagamento||[]).find(b=>{const f=fimSemana(b),i=b.inicio||(f?addDias(f,-6):'');return i&&e.data>=i&&e.data<=f}),o=b&&(b.oficinas||[]).find(o=>norm(o.oficina)===norm(e.oficina));if(!(o&&o.pago))cosAb+=(+e.valor||0)});
+  const tecAb=c.tecido>0&&!x.tecPago?c.tecido:0;
+  return{c,tecAb,corteAb,cosAb,temCos:E.length>0,ab:tecAb+corteAb+cosAb}}
+function tecPagoTog(lote,ev){ev.stopPropagation();const d=Object.assign({},LP(lote)),v=!d.tecPago;pergunta(v?`Marcar o tecido do ${lote} como pago?`:`Desmarcar o tecido do ${lote}?`,v?'Marcar como pago':'Desmarcar',!v).then(ok=>{if(ok){d.tecPago=v;prodSet(lote,d,v?'Tecido marcado como pago':'Tecido desmarcado')}})}
+function trilhaLote(l,t){const dono=D.user.dono,fech=t.est>=4,R=LP(l.lote).rolosTec||[],kg=R.reduce((s,r)=>s+(+r.kg||0),0),nR=CORES.reduce((s,c)=>s+(+(l.rolos||{})[c]||0),0);
+  const g=dono?pagLote(l):null,pg=(ab,tem)=>!dono?'':!tem?'<em class="pa">—</em>':ab>0.005?`<em class="pa ab">${brl0(ab)}</em>`:'<em class="pa ok">pago ✓</em>';
+  const N=[
+   {n:'Tecido',q:kg?n1(kg)+' kg':nR?n0(nR)+' rolos':'—',done:true,p:pg(g&&g.tecAb,g&&g.c.tecido>0),tap:dono&&g.c.tecido>0?`onclick="tecPagoTog('${esc(l.lote)}',event)"`:''},
+   {n:'Corte',q:t.tot?n0(t.tot)+' pç':'—',done:t.tot>0,p:pg(g&&g.corteAb,g&&g.c.corte>0)},
+   {n:'Costura',q:n0(t.chegou)+'/'+n0(t.tot),done:fech,p:pg(g&&g.cosAb,g&&g.temCos)},
+   {n:'Entregue',q:fech?dbr(t.ult):'falta '+n0(Math.max(0,t.tot-t.chegou)),done:fech,p:''}];
+  if(dono)N.push({n:'Pago',q:'',done:fech&&g.ab<=0.005,p:g.ab>0.005?`<em class="pa ab">falta ${brl0(g.ab)}</em>`:fech?'<em class="pa ok">tudo pago ✓</em>':'<em class="pa ok">em dia ✓</em>',pay:true});
+  const cur=N.findIndex(x=>!x.done);
+  return `<div class="lgtr" role="list" aria-label="Etapas do lote ${esc(l.lote)}" style="grid-template-columns:repeat(${N.length},1fr)">${N.map((x,i)=>`<div role="listitem" class="ts ${x.done?'done':i===cur?'now':''} ${x.pay?'pay':''}" ${x.tap?x.tap+' role="button" tabindex="0" aria-label="Tecido: marcar pago"':''}><i>${x.pay?'$':x.done?'✓':i+1}</i><b>${x.n}</b><small>${x.q}</small>${x.p}</div>`).join('')}</div>`}
+function etapasHTML(l){const t=etapaLote(l);
+  let h=trilhaLote(l,t);
   const parado=t.ult&&t.est<4?difDias(hoje(),t.ult):0;
-  let h=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 4px">${st.map((s,i)=>{const on=t.est>=i+1,cur=t.est===i+1&&t.est<4;return `<div style="text-align:center;padding:6px 2px;border-radius:6px;border:1px solid ${cur?'var(--acc)':'var(--line)'};background:${on?'var(--soft)':'transparent'};opacity:${on||cur?1:.45}"><div style="font-size:15px">${s[0]}</div><div style="font-size:11px;font-weight:700">${s[1]}</div><div class="mut" style="font-size:10.5px">${on?s[2]:''}</div></div>`}).join('')}</div>`;
   h+=`<div class="mut" style="font-size:12px">${t.real?'Contagem real do corte':'Peças pelo risco (folhas × encaixe)'}${t.est<4&&parado>=3?` · <span style="color:var(--warn)">parado há ${parado} dias</span>`:''}${t.def?` · <span style="color:var(--bad)">${n0(t.def)} defeito</span>`:''}</div>`;
   const O=Object.entries(t.ofs);if(O.length)h+=`<div style="margin-top:6px">${O.map(([n,o])=>`<div class="row sp" style="font-size:13px;margin:3px 0"><span>🏭 ${esc(n)}</span><span>${n0(o.env)} enviadas · ${n0(o.che)} chegaram${o.env>o.che?` · <b style="color:var(--warn)">faltam ${n0(o.env-o.che)}</b>`:''}</span></div>`).join('')}</div>`;
   if(t.est<4)h+=`<div class="grid2" style="margin-top:8px">${t.faltaEnviar>0?`<button class="btn sec" style="margin:0" onclick="fEnvio('${esc(l.lote)}')">🚚 Enviar p/ oficina${t.enviado?` (${n0(t.faltaEnviar)})`:''}</button>`:'<span></span>'}<button class="btn sec" style="margin:0" onclick="fReal('${esc(l.lote)}')">✂️ Contagem real</button></div>`;
