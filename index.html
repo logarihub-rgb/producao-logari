@@ -1495,10 +1495,10 @@ function riscoSug(P){const F=fpr()||6,mods={};
   P.grid.forEach(o=>{const [m,t]=o.nome.split(' ');if(!mods[m])return;const n=Object.values(o.cores).reduce((s,v)=>s+v,0);if(t==='R1')mods[m].r1+=n;else mods[m].r3+=n});
   const L=Object.entries(mods);if(!L.length)return '';
   const box=(tam,e,falta,sai)=>`<div style="border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center"><div class="mut" style="font-size:11.5px">${tam}</div><div style="font:800 24px var(--serif)">${e}</div><div class="mut" style="font-size:11.5px">encaixes · falta ${n0(falta)} · sai ${n0(sai)}</div></div>`;
-  return `<div class="card"><div class="k">Risco sugerido</div>`+L.map(([m,o])=>{const cap=Math.round(RENDE[m]/F),tot=o.r1+o.r3,e1=tot?Math.round(cap*o.r1/tot):0,e3=tot?cap-e1:0,fol=o.rolos*F;
+  return `<div class="card"><div class="k">Risco sugerido</div>`+L.map(([m,o])=>{const cap=Math.round(RENDE[m]/F),tot=o.r1+o.r3,e1=tot?Math.round(cap*o.r1/tot):0,e3=tot?cap-e1:0,fol=Math.round(o.rolos*F);
     return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b style="font-size:15px">${MODN[m]||m}</b> <span class="mut">· ${o.rolos} rolo${o.rolos>1?'s':''} · ${fol} folhas</span>
     <div class="grid2" style="margin-top:8px">${box('R1 (P/M)',e1,o.r1,e1*fol)}${box('R3 (G)',e3,o.r3,e3*fol)}</div>
-    <div class="mut" style="font-size:12px;margin-top:6px">Enfesto: ${o.cores.map(([c,r])=>`<span class="dot" style="background:${COR_HEX[c]};width:9px;height:9px"></span> ${c} ${r} rolo${r>1?'s':''} (${r*F} folhas)`).join(' · ')}</div></div>`}).join('')+
+    <div class="mut" style="font-size:12px;margin-top:6px">Enfesto: ${o.cores.map(([c,r])=>`<span class="dot" style="background:${COR_HEX[c]};width:9px;height:9px"></span> ${c} ${r} rolo${r>1?'s':''} (${Math.round(r*F)} folhas)`).join(' · ')}</div></div>`}).join('')+
   `<div class="mut" style="font-size:11.5px;margin-top:10px">Encaixes pelo rendimento médio (${F} folhas por rolo, ${Object.keys(mods).map(m=>(MODN[m]||m)+' '+Math.round(RENDE[m]/F)+' por folha').join(', ')}). Se o cortador fechar outro número de encaixes, mantenha a proporção R1/R3.</div></div>`}
 
 // ---------- DESCANSANDO: rolos que já foram para o descanso antes do corte ----------
