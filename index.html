@@ -1499,7 +1499,7 @@ function riscoSug(P){const F=fpr()||6,mods={};
     return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b style="font-size:15px">${MODN[m]||m}</b> <span class="mut">· ${o.rolos} rolo${o.rolos>1?'s':''} · ${fol} folhas</span>
     <div class="grid2" style="margin-top:8px">${box('R1 (P/M)',e1,o.r1,e1*fol)}${box('R3 (G)',e3,o.r3,e3*fol)}</div>
     <div class="mut" style="font-size:12px;margin-top:6px">Enfesto: ${o.cores.map(([c,r])=>`<span class="dot" style="background:${COR_HEX[c]};width:9px;height:9px"></span> ${c} ${r} rolo${r>1?'s':''} (${Math.round(r*F)} folhas)`).join(' · ')}</div></div>`}).join('')+
-  `<div class="mut" style="font-size:11.5px;margin-top:10px">Encaixes pelo rendimento médio (${F} folhas por rolo, ${Object.keys(mods).map(m=>(MODN[m]||m)+' '+Math.round(RENDE[m]/F)+' por folha').join(', ')}). Se o cortador fechar outro número de encaixes, mantenha a proporção R1/R3.</div></div>`}
+  `<div class="mut" style="font-size:11.5px;margin-top:10px">Encaixes pelo rendimento médio (${String(Math.round(F*10)/10).replace(".",",")} folhas por rolo, ${Object.keys(mods).map(m=>(MODN[m]||m)+' '+Math.round(RENDE[m]/F)+' por folha').join(', ')}). Se o cortador fechar outro número de encaixes, mantenha a proporção R1/R3.</div></div>`}
 
 // ---------- DESCANSANDO: rolos que já foram para o descanso antes do corte ----------
 const descAbertos=()=>(D.descanso||[]).filter(x=>x.sit==='Descansando');
