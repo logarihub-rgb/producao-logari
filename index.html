@@ -476,6 +476,14 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
 .lgx-r .lgx-l{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;line-height:1.35}.lgx-r .lgx-l:first-child{border-top:0}
 .lgx-r .lgx-l time{color:var(--mut);font-variant-numeric:tabular-nums;flex:none;width:42px}.lgx-r .lgx-l b{color:var(--acc);font-weight:600}
 .lgx-r details{margin-top:4px}.lgx-r summary{color:var(--mut);font-size:13px;cursor:pointer}.lgx-r pre{white-space:pre-wrap;word-break:break-word;font-size:12px;color:var(--mut);margin:6px 0 0}
+.lgsz{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:8px;background:var(--acc);color:#1e1608;font:800 15px/1.3 Inter,sans-serif;letter-spacing:0;vertical-align:2px}
+.td{font-style:normal;font-weight:800;font-size:11px;margin-right:4px}.td.up{color:#8fbf7a}.td.dn{color:#ff8a65}.td.eq{color:var(--mut)}
+.lgm-t span .td{margin-left:4px}
+.lgproj{border:1px solid rgb(214 176 98/.28);border-radius:16px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(160deg,rgb(214 176 98/.10),transparent 70%)}
+.lgproj .td{font-size:12px}.pj-n{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}.pj-n b{font:800 28px Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pj-n span{font-size:12px;color:var(--mut)}
+.pj-l{display:flex;gap:14px;font-size:12px;color:var(--mut)}.pj-l b{color:var(--ink,#eee)}
+.pj-a{margin-top:8px;font-size:13px;font-weight:600;color:#ffb199}.pj-a.ok{color:#8fbf7a}
+.card.hist{padding:10px 14px}
 </style>
 </head>
 <body>
@@ -626,8 +634,8 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v27',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),oficinas:()=>vOficinas(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
-const NAVOF={servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
+const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v30',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const NAVOF={servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
   let h='';try{h=VIEWS[TAB]()}catch(e){h='<p class="mut">Erro ao montar a tela: '+esc(e.message)+'</p>'}
@@ -708,20 +716,20 @@ function vEstoque(){
   const A=ativos(),nf=A.filter(ehFalta).length,mods=[...new Set(A.map(x=>x.modelo))];
   return `<div class="row" style="gap:6px;margin-bottom:10px"><input class="sbox" style="margin:0;flex:1" placeholder="Buscar modelo, cor…" value="${esc(Q)}" oninput="buscaQ(this.value)"><button class="ib" aria-label="Ler etiqueta" onclick="lerQR(v=>{const x=skuPorQR(v);x?detSku(x.sku):toast('Etiqueta não reconhecida')})">📷</button><button class="ib" aria-label="Ajuste" onclick="fAjuste()">±</button></div>
   <div class="lgsum"><div><i class="ok">${LGI.caixa}</i><small>Prontas</small><b>${n0(soma(A,x=>x.estoque))}</b></div><div><i class="of">${LGI.tesoura}</i><small>Na oficina</small><b>${n0(soma(A,x=>x.producao))}</b></div><div><i class="${nf?'al':'ok'}">${LGI.alerta}</i><small>Faltando</small><b style="color:${nf?'#ff8a65':'var(--ok)'}">${nf}</b></div></div>
-  <div class="chips lgchips"><button class="${FS!=='FALTA'&&FMOD==='Todos'?'on':''}" onclick="FS='Todos';FMOD='Todos';render()">Tudo</button><button class="${FS==='FALTA'?'on':''}" onclick="FS=FS==='FALTA'?'Todos':'FALTA';render()"><span class="pt"></span>Faltando ${nf}</button>${mods.map(m=>`<button class="${FMOD===m?'on':''}" onclick="FMOD=FMOD==='${esc(m)}'?'Todos':'${esc(m)}';render()">${lgPeca(m,FMOD===m?'#1e1608':'#3a3226',20)}${esc(m)}</button>`).join('')}</div>
+  ${projCard()}<div class="chips lgchips"><button class="${FS!=='FALTA'&&FMOD==='Todos'?'on':''}" onclick="FS='Todos';FMOD='Todos';render()">Tudo</button><button class="${FS==='FALTA'?'on':''}" onclick="FS=FS==='FALTA'?'Todos':'FALTA';render()"><span class="pt"></span>Faltando ${nf}</button>${mods.map(m=>`<button class="${FMOD===m?'on':''}" onclick="FMOD=FMOD==='${esc(m)}'?'Todos':'${esc(m)}';render()">${lgPeca(m,FMOD===m?'#1e1608':'#3a3226',20)}${esc(m)}</button>`).join('')}</div>
   <div id="elist">${listaEstoque()}</div>
   <div class="leg lgleg"><span><i style="background:#ff8a65"></i>Menos de 7 dias</span><span><i style="background:var(--warn)"></i>7 a 15 dias</span><span><i style="background:var(--ok)"></i>Mais de 15</span><span><i class="ofi"></i>Na oficina</span></div>`;
 }
-function listaEstoque(){
+function listaEstoque(){const V7G=v7Sku();
   const l=filtraQ(D.estoque.filter(x=>(x.ativo||x.estoque>0)&&(FS!=='FALTA'||ehFalta(x))&&(FMOD==='Todos'||x.modelo===FMOD)));
   if(!l.length)return '<p class="mut" style="margin:4px">Nada encontrado.</p>';
   const niv=d=>d==null?0:Math.max(4,Math.min(100,d/30*100));
   return grupos(l).map(g=>{const it=Object.values(g.itens),e=soma(it,x=>x.estoque),m=soma(it,x=>x.media),d=m?e/m:null,of=soma(it,x=>x.producao);
-    return `<div class="lgm"><div class="lgm-h">${lgPeca(g.modelo,'#2e271c',40,'lgm-i')}<div class="lgm-t"><b>${esc(g.modelo)}</b><span>${esc(tamCurto(g.tam))}${of?` · +${n0(of)} na oficina`:''}</span></div><div class="lgm-r"><b>${n0(e)}</b><small>peças</small></div>${d!=null?`<span class="lgm-d" style="--c:${corDias(d)}">${n0(d)}<small>dias</small></span>`:''}</div>
+    return `<div class="lgm"><div class="lgm-h">${lgPeca(g.modelo,'#2e271c',40,'lgm-i')}<div class="lgm-t"><b>${esc(g.modelo)}<em class="lgsz">${esc(tamCurto(g.tam))}</em></b><span>${esc(((/\(([^)]+)\)/.exec(g.tam)||[])[1])||'')}${of?` · +${n0(of)} na oficina`:''}${tendG(it,V7G)}</span></div><div class="lgm-r"><b>${n0(e)}</b><small>peças</small></div>${d!=null?`<span class="lgm-d" style="--c:${corDias(d)}">${n0(d)}<small>dias</small></span>`:''}</div>
     ${CORES.map(c=>{const x=g.itens[c];
       if(!x)return `<div class="lgl vz">${lgPeca(g.modelo,COR_HEX[c],32)}<span class="cn">${c}</span><span class="q">–</span><span class="nv"></span><span class="dd">não tem</span></div>`;
       const k=stk(x.status),sem=x.media?x.estoque/x.media:null,ofd=x.media&&x.producao?Math.min(100-niv(x.dias),x.producao/x.media/30*100):0;
-      return `<button class="lgl s-${k}" onclick="detSku('${x.sku}')">${lgPeca(g.modelo,COR_HEX[c],32)}<span class="cn">${c}${k==='ZERADO'?'<em class="tg z">zerado</em>':k==='REPOR'?'<em class="tg r">repor já</em>':k==='ATENCAO'?'<em class="tg a">atenção</em>':''}</span><span class="q" style="${k==='ZERADO'||k==='REPOR'?'color:#ff8a65':''}">${n0(x.estoque)}</span><span class="nv"><i style="width:${niv(x.dias)}%;--c:${corDias(x.dias)}"></i>${ofd>0?`<u style="width:${Math.max(3,ofd)}%"></u>`:''}</span><span class="dd">${x.dias==null?'sem venda':n0(x.dias)+' dias'}${x.producao?` <b>+${n0(x.producao)}</b>`:''}</span></button>`}).join('')}</div>`}).join('');
+      return `<button class="lgl s-${k}" onclick="detSku('${x.sku}')">${lgPeca(g.modelo,COR_HEX[c],32)}<span class="cn">${c}${k==='ZERADO'?'<em class="tg z">zerado</em>':k==='REPOR'?'<em class="tg r">repor já</em>':k==='ATENCAO'?'<em class="tg a">atenção</em>':''}</span><span class="q" style="${k==='ZERADO'||k==='REPOR'?'color:#ff8a65':''}">${n0(x.estoque)}</span><span class="nv"><i style="width:${niv(x.dias)}%;--c:${corDias(x.dias)}"></i>${ofd>0?`<u style="width:${Math.max(3,ofd)}%"></u>`:''}</span><span class="dd">${tendI(x.tend)}${x.dias==null?'sem venda':n0(x.dias)+' dias'}${x.producao?` <b>+${n0(x.producao)}</b>`:''}</span></button>`}).join('')}</div>`}).join('');
 }
 
 
@@ -826,8 +834,8 @@ function responde(t){
   // corte
   if(/corte|cortar|descansar|rolo|produzir/.test(q)){
     const P=planoCorte(),C=P.cores.filter(c=>c.rolos),G=P.grid.filter(o=>!f.tem||f.mods.some(m=>o.nome.toLowerCase().startsWith(norm(m))));
-    if(!P.rolos&&!G.length)return `Nada precisa ser cortado para cobrir ${PA} dias. ✅`;
-    let h=`<h4>Próximo corte · cobrir ${PA} dias</h4>`+(C.length?C.map(c=>lnA(`<span class="dot" style="background:${COR_HEX[c.cor]};width:9px;height:9px"></span> ${c.cor}`,`<b>${c.rolos} rolo${c.rolos>1?'s':''}</b> <span class="mut">${c.por.filter(o=>o.rolos).map(o=>(MODN[o.m]||o.m)+' '+o.rolos).join(' · ')}${c.desc?' · '+c.desc+' já descansando':''}</span>`)).join(''):'');
+    if(!P.rolos&&!G.length)return `Nada precisa ser cortado ${PA==='R'?'pela regra (300 + 10 dias)':'para cobrir '+PA+' dias'}. ✅`;
+    let h=`<h4>Próximo corte · ${PA==='R'?'regra 300 + 10 dias':'cobrir '+PA+' dias'}</h4>`+(C.length?C.map(c=>lnA(`<span class="dot" style="background:${COR_HEX[c.cor]};width:9px;height:9px"></span> ${c.cor}`,`<b>${c.rolos} rolo${c.rolos>1?'s':''}</b> <span class="mut">${c.por.filter(o=>o.rolos).map(o=>(MODN[o.m]||o.m)+' '+o.rolos).join(' · ')}${c.desc?' · '+c.desc+' já descansando':''}</span>`)).join(''):'');
     h+='<div style="margin-top:8px"></div>'+G.sort((a,b)=>soma(Object.values(b.cores),v=>v)-soma(Object.values(a.cores),v=>v)).map(o=>lnA(esc(o.nome),CORES.filter(c=>o.cores[c]).map(c=>`${c[0]} ${n0(o.cores[c])}`).join(' · '))).join('');
     const falt=C.filter(c=>c.tec&&c.tec.rolos!=null&&c.tec.rolos<c.rolos);
     if(falt.length)h+=`<div style="color:#ff8a65;font-size:12.5px;margin-top:6px">Comprar tecido: ${falt.map(c=>`${c.rolos-c.tec.rolos} ${esc(c.tec.nome)}`).join(', ')}</div>`;
@@ -914,7 +922,7 @@ function vProducao(){
     <tr><td>Cortadas</td>${CORES.map(c=>`<td>${n0(l.cortadas[c])}</td>`).join('')}</tr></table>
     <div class="mut" style="font-size:12px;margin-top:6px">Encaixe: ${Object.entries(l.encaixe).map(([k,v])=>v+'× '+k).join(' · ')||'—'}${dono&&l.custoPeca?' · custo/peça '+brl(l.custoPeca):''}</div>`:''}<button class="tog" style="margin-top:10px" onclick="PX['${l.lote}']=!PX['${l.lote}'];render()">${PX[l.lote]?'Menos':'Detalhes'}</button></div>`;
   });
-  if(!P.lotes.length)h+='<p class="mut">Nenhum lote lançado.</p>';
+  if(!P.lotes.length)h+='<p class="mut">Nenhum lote lançado.</p>';h+=histHTML();
   if((P.falta||[]).length){
     const heads=Object.keys(P.falta[0].cores);
     h+=`<div class="k" style="margin:16px 4px 6px">Falta chegar da oficina, por SKU</div><div class="card"><table><tr><th></th>${heads.map(c=>`<th>${COR_HEX[c]?`<span class="dot" style="background:${COR_HEX[c]}"></span>`:esc(c)}</th>`).join('')}</tr>${P.falta.map(f=>`<tr><td>${esc(f.nome)}</td>${heads.map(c=>`<td style="${f.cores[c]?'color:var(--warn);font-weight:700':''}">${n0(f.cores[c])}</td>`).join('')}</tr>`).join('')}</table></div>`;
@@ -1281,7 +1289,7 @@ function vConfigP(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';cons
 // ---------- MAIS ----------
 function vMais(){
   const dono=D.user.dono,nd=(D.descanso||[]).filter(x=>x.sit==='Descansando').length;
-  return lgMaisView([[['⏳','Descansando',"ir('descanso')",nd||''],['✂️','Planejar corte',"ir('planejar')"],['🏭','Oficinas',"ir('oficinas')"]],
+  return lgMaisView([[['⏳','Descansando',"ir('descanso')",nd||''],['📄','Plano de produção','planoPDF()'],['✂️','Planejar corte',"ir('planejar')"],['🧪','Simular produção',"ir('simular')"],['🏭','Oficinas',"ir('oficinas')"]],
     [dono&&['🧵','Tecido da LOGARI',"ir('tecido')"],dono&&['📊','Custo por lote',"ir('custos')"]],
     [['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"],dono&&['🕘','Registro (quem fez o quê)',"ir('historico')"],['📦','App Estoque ↗',"location.href='../estoque/'"]],
     [['⚙️','Configurações',"ir('config')"]]]);
@@ -1410,15 +1418,16 @@ let PAGX={};
 function vPagamento(){
   if(!D.user.dono||!D.pagamento)return '<p class="mut">Sem acesso.</p>';
   const ab=pagAberto(),H=hoje();
-  let h=`<div class="card"><div class="k">Em aberto (todas as semanas)</div><div class="big" style="color:${ab?'#f07a55':'var(--ok)'}">${brl(ab)}</div></div>`;
+  let h=`<div class="card"><div class="k">Em aberto (todas as semanas)</div><div class="big" style="color:${ab?'#f07a55':'var(--ok)'}">${brl(ab)}</div>${pagAdiant().map(a=>`<div class="mut" style="font-size:13px;margin-top:4px">💵 ${esc(a.of)} está <b style="color:var(--ok)">adiantado ${brl(a.v)}</b> (vale maior que a produção · ${esc(a.per)})</div>`).join('')}</div>`;
   D.pagamento.forEach((b,i)=>{
+    if(!b.periodo&&!(b.tot&&b.tot.totalpcs))return;
     const fim=fimSemana(b),fechada=/fechad/i.test(b.situacao),atual=b.inicio&&b.inicio<=H&&fim>=H;
-    h+=`<div class="card"><div class="row sp"><span><b style="font:800 18px var(--serif)">${esc(b.periodo)}</b><div class="mut" style="font-size:12px">${esc(b.mes)} · ${b.entregas.length} entrega${b.entregas.length===1?'':'s'}${atual?' · semana atual':''}</div></span><span class="pill ${fechada?'ok':'pe'}">${esc((b.situacao||'').replace(/^[^\wÀ-ú]+/,''))||'—'}</span></div>
+    h+=`<div class="card"><div class="row sp"><span><b style="font:800 18px var(--serif)">${esc(b.periodo)}</b><div class="mut" style="font-size:12px">${esc(b.mes)} · ${b.entregas.filter(e=>e.data||e.qtd).length} entrega${b.entregas.filter(e=>e.data||e.qtd).length===1?'':'s'}${atual?' · semana atual':''}</div></span><span class="pill ${fechada?'ok':'pe'}">${esc((b.situacao||'').replace(/^[^\wÀ-ú]+/,''))||'—'}</span></div>
     <table style="margin-top:8px"><tr><td>Peças</td><td>${n0(b.tot.totalpcs)}</td></tr><tr><td>Bruto</td><td>${brl(b.tot.rbruto)}</td></tr>${b.tot.faltaconferir?`<tr><td>Falta conferir</td><td style="color:var(--warn)">${n0(b.tot.faltaconferir)}</td></tr>`:''}<tr><td>Falta pagar</td><td><b style="color:${b.tot.faltapagar?'#f07a55':'var(--ok)'}">${brl(b.tot.faltapagar)}</b></td></tr></table>`;
-    b.oficinas.forEach((o,j)=>{h+=`<div class="bloco"><div class="row sp"><span><b>${esc(o.oficina)}</b><div class="mut" style="font-size:12px">${n0(o.pecas)} pçs · bruto ${brl(o.bruto)}${o.vales?' · vales '+brl(o.vales):''}</div></span><span style="text-align:right"><div style="font-weight:800">${brl(o.apagar)}</div><button class="tog ${o.pago?'on':''}" onclick="pagTog(${i},'o',${j})">${o.pago?'✓ Pago':'Pago?'}</button> <button class="tog" style="min-width:0" onclick="abreRecibo(${i},${j})">Recibo</button></span></div></div>`});
+    b.oficinas.forEach((o,j)=>{if(!o.pecas&&!o.apagar&&!o.vales)return;h+=`<div class="bloco"><div class="row sp"><span><b>${esc(o.oficina)}</b><div class="mut" style="font-size:12px">${n0(o.pecas)} pçs · bruto ${brl(o.bruto)}${o.vales?' · vales '+brl(o.vales):''}</div></span><span style="text-align:right"><div style="font-weight:800">${o.apagar<0?'<span style="color:var(--ok)">adiantado '+brl(-o.apagar)+'</span>':brl(o.apagar)}</div><button class="tog ${o.pago?'on':''}" onclick="pagTog(${i},'o',${j})">${o.pago?'✓ Pago':'Pago?'}</button> <button class="tog" style="min-width:0" onclick="abreRecibo(${i},${j})">Recibo</button></span></div></div>`});
     const k='s'+i;
-    h+=`<button class="tog" style="width:100%;margin-top:10px" onclick="PAGX['${k}']=!PAGX['${k}'];render()">${PAGX[k]?'Esconder':'Ver'} entregas (${b.entregas.length})</button>`;
-    if(PAGX[k])h+=`<table style="margin-top:8px"><tr><th style="text-align:left">Data</th><th>Pçs</th><th>Vale</th><th>Conf.</th></tr>${b.entregas.map((e,j)=>`<tr><td>${dbr(e.data)} <span class="mut" style="font-size:11px">${esc(e.modelo)} · ${esc(e.oficina)}</span></td><td>${n0(e.qtd)}</td><td><button class="tog" style="min-width:0;padding:4px 7px" onclick="pagVale(${i},${j})">${e.vale?n0(e.vale):'+'}</button></td><td><button class="tog ${e.conf?'on':''}" style="min-width:0;padding:4px 9px" onclick="pagTog(${i},'e',${j})">${e.conf?'✓':'—'}</button></td></tr>`).join('')}</table>`;
+    h+=`<button class="tog" style="width:100%;margin-top:10px" onclick="PAGX['${k}']=!PAGX['${k}'];render()">${PAGX[k]?'Esconder':'Ver'} entregas (${b.entregas.filter(e=>e.data||e.qtd).length})</button>`;
+    if(PAGX[k])h+=`<table style="margin-top:8px"><tr><th style="text-align:left">Data</th><th>Pçs</th><th>Vale</th><th>Conf.</th></tr>${b.entregas.map((e,j)=>!(e.data||e.qtd)?'':`<tr><td>${dbr(e.data)} <span class="mut" style="font-size:11px">${esc(e.modelo)} · ${esc(e.oficina)}</span></td><td>${n0(e.qtd)}</td><td><button class="tog" style="min-width:0;padding:4px 7px" onclick="pagVale(${i},${j})">${e.vale?n0(e.vale):'+'}</button></td><td><button class="tog ${e.conf?'on':''}" style="min-width:0;padding:4px 9px" onclick="pagTog(${i},'e',${j})">${e.conf?'✓':'—'}</button></td></tr>`).join('')}</table>`;
     h+='</div>';
   });
   if(!D.pagamento.length)h+='<p class="mut">Nenhuma semana encontrada na aba PAGAMENTO.</p>';
@@ -1482,7 +1491,7 @@ async function sEditE(linha,apagar){const e=D.entregas.itens.find(x=>x.linha===l
   acao('editEntrega',{linha,boas:b,defeito:d,apagar:!!apagar,chk:{data:e.data,modelo:e.modelo,cor:e.cor}},()=>{if(apagar)D.entregas.itens=D.entregas.itens.filter(x=>x!==e);else{e.boas=b;e.defeito=d;e.pend=true}})}
 
 // ---------- PLANEJAR: previsão + plano de corte ----------
-let PA=22;const MODN={Mulc:'Mula manca',Malta:'Malta',Ret:'Ret'};
+let PA='R';const MODN={Mulc:'Mula manca',Malta:'Malta',Ret:'Ret'};
 // peças que cada rolo rende, por modelo (informado pelo Manuel; o lote P1 confirmou ~120/rolo no mix Malta)
 const RENDE={Mulc:160,Malta:120,Ret:120};
 function fpr(){let f=0,r=0;D.producao.lotes.forEach(l=>CORES.forEach(c=>{if(l.rolos[c]&&l.folhas[c]){f+=l.folhas[c];r+=l.rolos[c]}}));return r?f/r:6}
@@ -1532,7 +1541,7 @@ async function descFim(linha,sit){if(!linha)return toast('Aguarde salvar e tente
   if(ef&&sit==='Cancelado')prodSet(ef.id,null,'Rolos voltaram a ficar livres')}
 function planoCorte(){
   // igual à planilha: só produz quem cobre menos de (dias − 7 de produção); o lote leva até PA dias de venda
-  const need=x=>{const m=+x.media||0,t=(+x.estoque||0)+(+x.producao||0);if(!m||t/m>=PA-7)return 0;return Math.max(0,Math.ceil(m*PA-t))};
+  const need=x=>{if(PA==='R')return +x.sugestao||0;const m=+x.media||0,t=(+x.estoque||0)+(+x.producao||0);if(!m||t/m>=PA-7)return 0;return Math.max(0,Math.ceil(m*PA-t))};
   let pc=0,rl=0;D.producao.lotes.forEach(l=>{const r=CORES.reduce((s,c)=>s+(l.rolos[c]||0),0);if(r&&l.totalCortadas){pc+=l.totalCortadas;rl+=r}});const ppr=rl?pc/rl:120;
   const g={};ativos().forEach(x=>{const n=need(x);if(!n)return;const k=x.modelo+' '+tamCurto(x.tam);(g[k]=g[k]||{nome:k,cores:{}}).cores[x.cor]=n});
   const sem={};
@@ -1545,9 +1554,9 @@ function planoCorte(){
   return{grid:Object.values(g),cores,ppr,sem,rolos:cores.reduce((s,c)=>s+c.rolos,0)};
 }
 function vPlanejar(){
-  let h=`<div class="chips"><span class="mut" style="font-size:12px;align-self:center">Cobrir</span>${[15,22,30,45].map(n=>`<button class="${PA===n?'on':''}" onclick="PA=${n};render()">${n} dias</button>`).join('')}</div>`;
+  let h=`<div class="chips"><span class="mut" style="font-size:12px;align-self:center">Cobrir</span><button class="${PA==='R'?'on':''}" onclick="PA='R';render()">Regra (300 + 10 dias, lote 18)</button>${[15,22,30,45].map(n=>`<button class="${PA===n?'on':''}" onclick="PA=${n};render()">${n} dias</button>`).join('')}</div>`;
   const P=planoCorte(),tp=P.cores.reduce((s,c)=>s+c.need,0);
-  h+=`<div class="card" style="border-color:var(--acc)"><div class="k">Colocar para descansar</div><div class="big">${n0(P.rolos)} rolos</div><div class="mut" style="font-size:12px">Para cobrir ${PA} dias de venda · já desconta estoque e o que está na oficina · ${n0(tp)} peças</div>
+  h+=`<div class="card" style="border-color:var(--acc)"><div class="k">Colocar para descansar</div><div class="big">${n0(P.rolos)} rolos</div><div class="mut" style="font-size:12px">${PA==='R'?'Pela regra: 300 de segurança + 10 dias, lote de 18 dias de venda':'Para cobrir '+PA+' dias de venda'} · já desconta estoque e o que está na oficina · ${n0(tp)} peças</div>
   <div class="grid2" style="margin-top:10px">${P.cores.filter(c=>c.rolos).map(c=>{const t=c.tec,ok=t&&t.rolos!=null?t.rolos>=c.rolos:null;return `<div style="border:1px solid var(--line);border-radius:6px;padding:8px"><div><span class="dot" style="background:${COR_HEX[c.cor]}"></span> ${c.cor}</div><div style="font:800 22px var(--serif)">${c.rolos}</div><div class="mut" style="font-size:11.5px">${c.por.filter(o=>o.rolos).map(o=>(MODN[o.m]||o.m)+' '+o.rolos).join(' · ')}${c.desc?` <span style="color:var(--ok)">· ${c.desc} já descansando</span>`:''}</div>${t&&t.rolos!=null?`<div style="font-size:11.5px;color:${ok?'var(--ok)':'#f07a55'}">${ok?'tem '+n0(t.rolos):'falta '+n0(c.rolos-t.rolos)} ${esc(t.nome)}</div>`:''}</div>`}).join('')||'<span class="mut">Nada precisa descansar agora.</span>'}</div>
   <div class="mut" style="font-size:11.5px;margin-top:8px">Rende por rolo: ${Object.entries(RENDE).map(([m,n])=>m+' '+n).join(' · ')} peças${Object.keys(P.sem).length?` · <span style="color:var(--warn)">sem rendimento: ${Object.entries(P.sem).map(([m,n])=>m+' ('+n0(n)+' peças)').join(', ')}</span>`:''}</div></div>`;
   h+=riscoSug(P);
@@ -1742,6 +1751,155 @@ function vRegistro(){const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':
   window.lgToque=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
 })();
 </script>
-<script>/*LG2FAB*/lgFab('Lote',()=>fLote(),()=>{try{return !!(D&&D.user)&&!document.getElementById('modal').innerHTML&&document.getElementById('app').style.display!=='none'&&TAB!=='assist'}catch(e){return false}});/*/LG2FAB*/</script>
+<script>/*LG2FAB*/lgFab('Lote',()=>fLote(),()=>{try{return !!(D&&D.user)&&!document.getElementById('modal').innerHTML&&document.getElementById('app').style.display!=='none'&&TAB!=='assist'}catch(e){return false}});/*/LG2FAB*/
+/* ================= TENDÊNCIA · PROJEÇÃO · PLANO DE PRODUÇÃO (PDF) ================= */
+const PRL={Mulc:160,Malta:120,Ret:120};
+const PL_SEG=300,PL_ANT=10,PL_LOTE=18; /* espelha o CONFIG da planilha */
+function v7Sku(){const fim=ultimaVenda(),ini=addDias(fim,-6),o={};vendasRange(ini,fim).forEach(r=>{o[r[1]]=(o[r[1]]||0)+(+r[2]||0)});return o}
+const meSku=(x,V)=>Math.max(+x.media||0,((V||{})[x.sku]||0)/7);
+function tendI(t){t=String(t||'');return /sub/i.test(t)?'<i class="td up" title="vendas subindo">▲</i>':/ca[ií]/i.test(t)?'<i class="td dn" title="vendas caindo">▼</i>':/est/i.test(t)?'<i class="td eq" title="vendas estáveis">●</i>':''}
+function tendG(it,V){const a=soma(it,x=>(V[x.sku]||0)/7),b=soma(it,x=>+x.media||0);if(!b)return '';const p=(a/b-1)*100;
+  return p>=15?`<i class="td up">▲ ${n0(p)}%</i>`:p<=-15?`<i class="td dn">▼ ${n0(-p)}%</i>`:`<i class="td eq">● estável</i>`}
+function projCard(){
+  const A=ativos(),V=v7Sku(),m15=soma(A,x=>+x.media||0),m7=soma(A,x=>(V[x.sku]||0)/7),me=soma(A,x=>meSku(x,V)),p=m15?(m7/m15-1)*100:0;
+  const falt=A.filter(x=>{const m=meSku(x,V);return m>0&&(x.estoque+x.producao)<m*28});
+  const cl=p>=15?'up':p<=-15?'dn':'eq';
+  return `<div class="lgproj"><div class="row sp"><span class="k" style="margin:0">Projeção · próximas 4 semanas</span><i class="td ${cl}">${p>=15?'▲ subindo':p<=-15?'▼ caindo':'● estável'} ${p?(p>0?'+':'')+n0(p)+'%':''}</i></div>
+  <div class="pj-n"><b>${n0(me*28)}</b><span>peças previstas · ≈ ${n0(me)} por dia</span></div>
+  <div class="pj-l"><span>Últimos 7 dias <b>${n0(m7)}/dia</b></span><span>Média 15 dias <b>${n0(m15)}/dia</b></span></div>
+  ${falt.length?`<div class="pj-a">⚠️ ${falt.length} SKU${falt.length>1?'s':''} acaba${falt.length>1?'m':''} antes de 4 semanas, mesmo contando a oficina</div>`:'<div class="pj-a ok">✅ Estoque + oficina cobrem as 4 semanas</div>'}
+  <button class="btn" style="margin:10px 0 0" onclick="planoPDF()">📄 Plano de produção (PDF)</button></div>`}
+
+/* ---- dados do plano ---- */
+function planoDados(){
+  const H=hoje(),A=ativos(),V=v7Sku(),by={};
+  A.forEach(x=>{if(!(+x.sugestao>0))return;const k=x.modelo+'|'+x.cor;const o=by[k]=by[k]||{modelo:x.modelo,cor:x.cor,r1:0,r3:0,un:0,ate:null};
+    const t=tamCurto(x.tam);if(t==='R1')o.r1+=+x.sugestao;else if(t==='R3')o.r3+=+x.sugestao;else o.un+=+x.sugestao;
+    if(x.comecar&&/^\d{4}-/.test(x.comecar)&&(!o.ate||x.comecar<o.ate))o.ate=x.comecar});
+  const desc=Object.values(by).map(o=>{o.tot=o.r1+o.r3+o.un;o.rolos=PRL[o.modelo]?Math.ceil(o.tot/PRL[o.modelo]):0;o.ate=o.ate||H;return o})
+    .sort((a,b)=>a.ate.localeCompare(b.ate)||b.tot-a.tot);
+  const risco=A.filter(x=>ehFalta(x)).map(x=>Object.assign({},x,{me:meSku(x,V)})).sort((a,b)=>(a.me>0?(a.dias||0):99999)-(b.me>0?(b.dias||0):99999)||a.estoque-b.estoque);
+  const lotes=(D.producao.lotes||[]).filter(l=>!l.pend&&+l.falta>0);
+  const mods={};A.forEach(x=>{const k=x.modelo;const o=mods[k]=mods[k]||{modelo:k,prev:0,tem:0};o.prev+=meSku(x,V)*28;o.tem+=(+x.estoque||0)+(+x.producao||0)});
+  const rolCor={};desc.forEach(o=>{if(o.rolos){const c=o.cor==='Azul'?'Marinho':o.cor;rolCor[c]=(rolCor[c]||0)+o.rolos}});
+  return{H,desc,risco,lotes,mods:Object.values(mods),rolCor,V}}
+const quando=(d,H)=>d<H?'HOJE (atrasado)':d===H?'HOJE':dbr(d);
+
+/* ---- PDF ---- */
+function ldS(u){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('sem conexão'));document.head.appendChild(s)})}
+async function planoPDF(){
+  loading(true);let file;
+  try{
+    await ldS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');await ldS('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');
+    const P=planoDados(),J=window.jspdf.jsPDF,doc=new J({unit:'mm',format:'a4'}),W=210,M=14;
+    const OURO=[184,144,79],TINTA=[30,26,20],CINZA=[120,112,100],VERM=[196,85,59],AMAR=[214,167,74],VERDE=[110,140,80];
+    let y=16;
+    doc.setFillColor(...TINTA);doc.rect(0,0,W,30,'F');
+    doc.setTextColor(...OURO);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Plano de produção',M,y+2);
+    doc.setFontSize(10);doc.setTextColor(235,228,214);doc.setFont('helvetica','normal');
+    doc.text('LOGARI · '+dbr(P.H)+'/'+P.H.slice(0,4),M,y+9);
+    doc.text(`Segurança ${PL_SEG} peças por SKU · antecedência ${PL_ANT} dias · lote cobre ${PL_LOTE} dias de venda`,W-M,y+9,{align:'right'});
+    y=38;
+    const tit=(t,c)=>{if(y>262){doc.addPage();y=16}doc.setFillColor(...(c||OURO));doc.rect(M,y-4.2,2,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TINTA);doc.text(t,M+4,y);y+=3};
+    const tab=(head,body,opt)=>{doc.autoTable(Object.assign({startY:y,head:[head],body,margin:{left:M,right:M},theme:'grid',
+      styles:{font:'helvetica',fontSize:10,cellPadding:2.2,textColor:TINTA,lineColor:[225,218,205],lineWidth:.2},
+      headStyles:{fillColor:[245,239,228],textColor:TINTA,fontStyle:'bold'},alternateRowStyles:{fillColor:[252,250,246]}},opt||{}));y=doc.lastAutoTable.finalY+9};
+    /* resumo */
+    const nR=P.desc.reduce((s,o)=>s+o.rolos,0),nP=P.desc.reduce((s,o)=>s+o.tot,0),hj=P.desc.filter(o=>o.ate<=P.H);
+    const box=(x,w,n,l,c)=>{doc.setDrawColor(225,218,205);doc.setFillColor(252,250,246);doc.roundedRect(x,y,w,20,2,2,'FD');doc.setFont('helvetica','bold');doc.setFontSize(17);doc.setTextColor(...(c||TINTA));doc.text(String(n),x+4,y+9);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...CINZA);doc.text(l,x+4,y+15.5)};
+    const bw=(W-2*M-9)/4;
+    box(M,bw,n0(nR),'rolos para descansar',hj.length?VERM:TINTA);box(M+bw+3,bw,n0(nP),'peças a produzir');
+    box(M+2*(bw+3),bw,n0(P.risco.length),'SKUs em alerta',P.risco.length?AMAR:VERDE);box(M+3*(bw+3),bw,n0(P.lotes.reduce((s,l)=>s+(+l.falta||0),0)),'peças na oficina');
+    y+=29;
+    /* 1 */
+    tit('1. Pôr tecido para descansar',VERM);
+    if(P.desc.filter(o=>o.rolos).length)tab(['Até quando','Modelo','Cor','R1 (P/M)','R3 (G)','Peças','Rolos'],P.desc.filter(o=>o.rolos).map(o=>[quando(o.ate,P.H),o.modelo,o.cor==='Azul'?'Azul (Marinho)':o.cor,o.r1?n0(o.r1):'–',o.r3?n0(o.r3):'–',n0(o.tot),n0(o.rolos)]),
+      {columnStyles:{0:{fontStyle:'bold'},6:{fontStyle:'bold',halign:'center'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},
+       didParseCell:d=>{if(d.section==='body'&&d.column.index===0&&/HOJE/.test(d.cell.raw))d.cell.styles.textColor=VERM}});
+    else{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...VERDE);doc.text('Nada para descansar agora. Estoque + oficina cobrem a segurança.',M,y+3);y+=10}
+    const rc=Object.entries(P.rolCor);
+    if(rc.length){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...CINZA);doc.text('Rolos por cor de tecido: '+rc.map(([c,n])=>c+' '+n).join(' · ')+'   (confira o estoque no app Tecido)',M,y-3);y+=4}
+    const sem=P.desc.filter(o=>!o.rolos);
+    if(sem.length){tit('Produzir sem rolo (biquíni)');tab(['Até quando','Modelo','Cor','Peças'],sem.map(o=>[quando(o.ate,P.H),o.modelo,o.cor,n0(o.tot)]))}
+    /* 2 */
+    tit('2. SKUs em alerta',AMAR);
+    if(P.risco.length)tab(['SKU','Estoque','Na oficina','Venda/dia','Tendência','Acaba em','Status'],P.risco.map(x=>[`${x.modelo} ${tamCurto(x.tam)} ${x.cor}`,n0(x.estoque),x.producao?n0(x.producao):'–',n1(x.me),String(x.tend||'—').replace(/^[^A-Za-zÀ-ú—]+/,''),x.acaba?dbr(x.acaba):(x.dias!=null?n0(x.dias)+' dias':'–'),String(x.status||'')]),
+      {columnStyles:{0:{fontStyle:'bold'},1:{halign:'right'},2:{halign:'right'},3:{halign:'right'}},
+       didParseCell:d=>{if(d.section==='body'&&d.column.index===6){const t=String(d.cell.raw);d.cell.styles.textColor=/ZERADO|REPOR/.test(t)?VERM:AMAR;d.cell.styles.fontStyle='bold'}
+         if(d.section==='body'&&d.column.index===4){const t=String(d.cell.raw);if(/sub/.test(t))d.cell.styles.textColor=VERDE;if(/ca/.test(t))d.cell.styles.textColor=VERM}}});
+    else{doc.setFontSize(10);doc.setTextColor(...VERDE);doc.text('Nenhum SKU em alerta.',M,y+3);y+=10}
+    /* 3 */
+    tit('3. Na oficina');
+    if(P.lotes.length)tab(['Lote','Corte','Dias','Peças cortadas','Falta chegar'],P.lotes.map(l=>[l.lote,l.data?dbr(l.data):'–',l.data?n0(difDias(P.H,l.data)):'–',n0(l.totalCortadas),n0(l.falta)]),{columnStyles:{0:{fontStyle:'bold'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right',fontStyle:'bold'}}});
+    else{doc.setFontSize(10);doc.setTextColor(...CINZA);doc.text('Nenhum lote na oficina.',M,y+3);y+=10}
+    /* 4 */
+    tit('4. Projeção das próximas 4 semanas');
+    tab(['Modelo','Vendas previstas','Estoque + oficina','Sobra / falta'],P.mods.filter(m=>m.prev>0||m.tem>0).map(m=>{const d=m.tem-m.prev;return[m.modelo,n0(m.prev),n0(m.tem),(d>=0?'+':'')+n0(d)]}),
+      {columnStyles:{0:{fontStyle:'bold'},1:{halign:'right'},2:{halign:'right'},3:{halign:'right',fontStyle:'bold'}},didParseCell:d=>{if(d.section==='body'&&d.column.index===3)d.cell.styles.textColor=/^-/.test(d.cell.raw)?VERM:VERDE}});
+    if(y>250){doc.addPage();y=16}
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...CINZA);
+    doc.text(doc.splitTextToSize(`Como o plano é feito: venda/dia = a maior entre a média dos últimos 7 dias e a de 15 dias (pega Piranha e alta de vendas). O SKU entra em "repor" quando estoque + oficina fica abaixo de ${PL_SEG} + venda/dia × ${PL_ANT} dias. A quantidade leva o SKU de volta a ${PL_SEG} + ${PL_ANT} + ${PL_LOTE} dias de venda, já descontando o que está na oficina. Rolos: Mulc 160 peças, Malta e Regata 120.`,W-2*M),M,y);
+    const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(160);doc.text('LOGARI · Plano de produção · '+dbr(P.H)+' · página '+i+'/'+n,W/2,290,{align:'center'})}
+    file=new File([doc.output('blob')],`Plano de produção ${P.H}.pdf`,{type:'application/pdf'});
+  }catch(e){loading(false);return toast('Não gerou o PDF: '+e.message)}
+  loading(false);PLF=file;
+  const pode=navigator.canShare&&navigator.canShare({files:[file]});
+  open_(`<h2>📄 Plano de produção</h2><p class="mut" style="margin:0 0 10px">PDF pronto.</p>${pode?'<button class="btn" onclick="plShare()">Compartilhar</button>':''}<button class="btn ${pode?'sec':''}" onclick="plAbre()">Abrir / baixar</button>`);
+}
+let PLF=null;
+async function plShare(){try{await navigator.share({files:[PLF],title:PLF.name})}catch(e){if(e.name!=='AbortError')toast('Não deu para compartilhar')}}
+function plAbre(){const u=URL.createObjectURL(PLF),a=document.createElement('a');a.href=u;a.download=PLF.name;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+
+{const _vA=vAlertas;vAlertas=function(){return '<button class="btn" style="margin:0 0 12px" onclick="planoPDF()">📄 Plano de produção (PDF)</button>'+_vA()}}
+
+/* ================= LOTES FINALIZADOS (histórico da planilha produção Claud) ================= */
+let HX=false;
+function histHTML(){
+  const H=(PAPP().hist)||[];if(!H.length)return '';const dono=D.user.dono,tot=H.reduce((s,l)=>s+(+l.entregue||0),0);
+  let h=`<div class="k" style="margin:18px 4px 6px">Lotes finalizados · ${H.length} lotes · ${n0(tot)} peças entregues</div>`;
+  if(!HX)return h+`<button class="tog" style="width:100%" onclick="HX=true;render()">Ver lotes ${esc(H[0].p)} a ${esc(H[H.length-1].p)}</button>`;
+  h+=H.slice().reverse().map(l=>{const cp=dono&&l.custo&&l.entregue?l.custo/l.entregue:0;
+    return `<div class="card hist"><div class="row sp"><b style="font:800 19px var(--serif);color:var(--acc)">${esc(l.p)}</b><span class="pill ok">✔ Entregue</span></div>
+    <div class="mut" style="font-size:13px">Corte ${dbr(l.data)} · ${esc(l.modelo)} · ${esc(l.local||'')}${l.nome?' · '+esc(l.nome):''}</div>
+    <div class="row sp" style="font-size:13px;margin-top:6px"><span>${l.qtd?n0(l.qtd)+' cortadas · ':''}<b>${n0(l.entregue)}</b> entregues</span>${dono&&l.custo?`<span class="mut">custo ${brl(l.custo)}${cp?' · '+brl(cp)+'/pç':''}</span>`:''}</div></div>`}).join('');
+  return h+`<button class="tog" style="width:100%" onclick="HX=false;render()">Esconder finalizados</button>`;
+}
+/* pagamento: vale maior que a produção vira "adiantado", não desconta do em aberto */
+function pagAberto(){return (D.pagamento||[]).reduce((s,b)=>s+(b.oficinas||[]).filter(o=>!o.pago).reduce((x,o)=>x+Math.max(0,o.apagar||0),0),0)}
+function pagAdiant(){const L=[];(D.pagamento||[]).forEach(b=>(b.oficinas||[]).forEach(o=>{if(!o.pago&&(o.apagar||0)<0)L.push({of:o.oficina,v:-o.apagar,per:b.periodo})}));return L}
+
+/* ================= SIMULAR PRODUÇÃO ================= */
+let SIM=null;
+function simPadrao(mod){const P=planoDados(),r={Preto:0,Azul:0,Marrom:0,Branco:0};let a=0,b=0;
+  P.desc.filter(o=>o.modelo===mod).forEach(o=>{r[o.cor]=o.rolos||0;a+=o.r1;b+=o.r3});
+  return{mod,rolos:r,r1:a+b?Math.round(a/(a+b)*20)*5:60}}
+function simIni(mod){SIM=simPadrao(mod||(SIM&&SIM.mod)||'Mulc');render()}
+function simRol(c,d){SIM.rolos[c]=Math.max(0,(SIM.rolos[c]||0)+d);render()}
+function simR1(v){SIM.r1=+v;const e=$('#simr1l');if(e)e.textContent=`R1 ${SIM.r1}% · R3 ${100-SIM.r1}%`;clearTimeout(simR1.t);simR1.t=setTimeout(render,120)}
+function vSimular(){
+  if(!SIM)SIM=simPadrao('Mulc');
+  const mods=Object.keys(RENDE).filter(m=>ativos().some(x=>x.modelo===m)),pr=RENDE[SIM.mod]||0,V=v7Sku(),H=hoje();
+  const tot=CORES.reduce((s,c)=>s+(SIM.rolos[c]||0),0);
+  let h=`<div class="chips">${mods.map(m=>`<button class="${SIM.mod===m?'on':''}" onclick="simIni('${m}')">${lgPeca(m,SIM.mod===m?'#1e1608':'#3a3226',20)}${esc(MODN[m]||m)}</button>`).join('')}</div>
+  <div class="card"><div class="row sp"><span class="k" style="margin:0">Rolos por cor</span><button class="lk" onclick="simIni()">Usar sugestão do plano</button></div>
+  ${CORES.map(c=>`<div class="row sp" style="margin-top:8px"><span><span class="dot" style="background:${COR_HEX[c]}"></span> ${c}${c==='Azul'?' <span class="mut" style="font-size:11px">(Marinho)</span>':''}</span><span class="row" style="gap:8px"><button class="tog" style="min-width:40px" onclick="simRol('${c}',-1)">−</button><b style="min-width:34px;text-align:center;font:800 20px var(--serif)">${SIM.rolos[c]||0}</b><button class="tog" style="min-width:40px" onclick="simRol('${c}',1)">+</button></span></div>`).join('')}
+  <div style="margin-top:14px"><div class="row sp"><span class="k" style="margin:0">Divisão no risco</span><b id="simr1l" style="font-size:13px">R1 ${SIM.r1}% · R3 ${100-SIM.r1}%</b></div>
+  <input type="range" min="0" max="100" step="5" value="${SIM.r1}" oninput="simR1(this.value)" style="width:100%;accent-color:var(--acc)"></div>
+  <div class="mut" style="font-size:12px;margin-top:4px">${n0(tot)} rolos × ${n0(pr)} peças por rolo = <b style="color:var(--ink)">${n0(tot*pr)} peças</b></div></div>`;
+  if(!tot)return h+'<p class="mut">Coloque rolos em alguma cor para ver a simulação.</p>';
+  const lin=[];CORES.forEach(c=>{const n=(SIM.rolos[c]||0)*pr;if(!n)return;
+    [['R1',SIM.r1],['R3',100-SIM.r1]].forEach(([t,p])=>{const x=ativos().find(s=>s.modelo===SIM.mod&&s.cor===c&&tamCurto(s.tam)===t);const novo=Math.round(n*p/100);if(!x&&!novo)return;
+      const tem=x?(+x.estoque||0)+(+x.producao||0):0,me=x?meSku(x,V):0,fim=tem+novo;
+      const ok=fim>=PL_SEG+me*PL_ANT,dias=me?Math.floor((fim-PL_SEG)/me):null,ate=dias!=null&&dias>0?addDias(H,dias):null;
+      const st=!ok?'r':dias!=null&&dias>60?'a':'g';lin.push({c,t,novo,tem,me,fim,dias,ate,st})})});
+  const nr=lin.filter(l=>l.st==='r').length,na=lin.filter(l=>l.st==='a').length;
+  h+=`<div class="card"><div class="k">Resultado</div>
+  <div class="mut" style="font-size:12.5px;margin:2px 0 8px">${nr?`<span style="color:#ff8a65">${nr} continua${nr>1?'m':''} abaixo do ponto de repor</span> · `:''}${na?`<span style="color:var(--warn)">${na} com sobra (mais de 60 dias)</span> · `:''}${!nr&&!na?'<span style="color:var(--ok)">Tudo coberto sem sobra grande</span>':''}</div>
+  <table><tr><th style="text-align:left">SKU</th><th>Novo</th><th>Total</th><th>Venda/dia</th><th>Fica acima de 300 até</th></tr>
+  ${lin.map(l=>`<tr><td><span class="dot" style="background:${COR_HEX[l.c]}"></span> ${l.c} <b>${l.t}</b></td><td>+${n0(l.novo)}</td><td>${n0(l.fim)}</td><td>${n1(l.me)}</td><td style="font-weight:700;color:${l.st==='r'?'#ff8a65':l.st==='a'?'var(--warn)':'var(--ok)'}">${l.me?(l.ate?dbr(l.ate)+' · '+n0(l.dias)+'d':'já abaixo'):'sem venda'}${l.st==='a'?' (sobra)':''}</td></tr>`).join('')}</table>
+  <div class="mut" style="font-size:11.5px;margin-top:8px">Total = estoque + oficina + o que sai deste corte. Vermelho: ainda abaixo de ${PL_SEG} + ${PL_ANT} dias de venda. Amarelo: dura mais de 60 dias (dinheiro parado). Venda/dia = a maior entre 7 e 15 dias. Peças por rolo: ${Object.entries(RENDE).map(([m,n])=>(MODN[m]||m)+' '+n).join(' · ')}.</div></div>`;
+  return h;
+}
+</script>
 </body>
 </html>
