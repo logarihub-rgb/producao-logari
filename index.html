@@ -634,7 +634,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v32',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v33',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
@@ -969,7 +969,7 @@ function etapasHTML(l){const t=etapaLote(l);
   const O=Object.entries(t.ofs);if(O.length)h+=`<div style="margin-top:6px">${O.map(([n,o])=>`<div class="row sp" style="font-size:13px;margin:3px 0"><span>🏭 ${esc(n)}</span><span>${n0(o.env)} enviadas · ${n0(o.che)} chegaram${o.env>o.che?` · <b style="color:var(--warn)">faltam ${n0(o.env-o.che)}</b>`:''}</span></div>`).join('')}</div>`;
   if(t.est<4)h+=`<div class="grid2" style="margin-top:8px">${t.faltaEnviar>0?`<button class="btn sec" style="margin:0" onclick="fEnvio('${esc(l.lote)}')">🚚 Enviar p/ oficina${t.enviado?` (${n0(t.faltaEnviar)})`:''}</button>`:'<span></span>'}<button class="btn sec" style="margin:0" onclick="fReal('${esc(l.lote)}')">✂️ Contagem real</button></div>`;
   return h}
-function fEnvio(lote){const l=D.producao.lotes.find(x=>x.lote===lote),t=etapaLote(l),ofs=D.entregas.oficinas||[];
+function fEnvio(lote){const l=D.producao.lotes.find(x=>x.lote===lote),t=etapaLote(l),ofs=ofTodas();
   open_(`<h2>Enviar ${esc(lote)} para a oficina</h2><div class="grid2"><div><label>Data</label><input id="vdata" type="date" value="${hoje()}"></div><div><label>Peças</label><input id="vpc" inputmode="numeric" value="${t.faltaEnviar||''}"></div></div>
   <label>Oficina</label>${ofs.length?`<select id="vofi">${ofs.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:'<input id="vofi" placeholder="ex: Vladimir">'}
   <div class="mut" style="font-size:12px;margin-top:6px">${n0(t.tot)} peças cortadas · ${n0(t.enviado)} já enviadas. Se dividir entre oficinas, lance um envio para cada uma.</div>
@@ -1039,7 +1039,7 @@ function fEntrega(){
   const lotes=[...new Set([...(D.entregas.lotes||[]),...D.producao.lotes.map(l=>l.lote)])].filter(Boolean);
   open_(`<h2>Entrega da oficina</h2>
   <div class="grid2"><div><label>Data</label><input id="edata" type="date" value="${hoje()}"></div><div><label>Lote</label><select id="elote"><option value="">—</option>${lotes.map(l=>`<option ${l===(D.producao.lotes.slice(-1)[0]||{}).lote?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
-  <label>Oficina</label><select id="eofi"><option value="">Do lote (padrão)</option>${(D.entregas.oficinas||[]).map(o=>`<option>${esc(o)}</option>`).join('')}</select>
+  <label>Oficina</label><select id="eofi"><option value="">Do lote (padrão)</option>${ofTodas().map(o=>`<option>${esc(o)}</option>`).join('')}</select>
   <div id="eblocos"></div>
   <div class="row" style="gap:8px;margin-top:10px"><button class="btn sec" style="margin:0" onclick="BL.push({k:''});desenhaBlocos()">+ Outro modelo / tamanho</button><button class="btn sec" style="margin:0;max-width:110px" onclick="lerQR(v=>scanBloco(v,BL,desenhaBlocos,'eb_'))">📷 Ler</button></div>
   <label>Observação</label><input id="eobs">
@@ -1097,7 +1097,12 @@ function ofResumo(nome){
   return{lotes,falta:lotes.reduce((s,x)=>s+x.falta,0),E,sem,semPc:semAt.reduce((s,e)=>s+(+e.boas||0),0),semVal:semAt.reduce((s,e)=>s+(+e.valor||0),0)};
 }
 function ofNomes(){const s=new Set();const EV=ETP().envios||{};D.producao.lotes.filter(l=>l._resto).forEach(l=>(EV[l.lote]||[]).forEach(x=>x.oficina&&s.add(x.oficina)));
-  D.entregas.itens.filter(e=>e.oficina&&e.data>=addDias(hoje(),-30)).forEach(e=>s.add(e.oficina));return [...s]}
+  D.entregas.itens.filter(e=>e.oficina&&e.data>=addDias(hoje(),-30)).forEach(e=>s.add(e.oficina));((PAPP().ofics||{}).nomes||[]).forEach(n=>s.add(n));return [...s]}
+/* oficinas parceiras: adicionar uma nova (entra na lista de oficinas do envio e das entregas) */
+function ofTodas(){const s=new Set(D.entregas.oficinas||[]);((PAPP().ofics||{}).nomes||[]).forEach(n=>s.add(n));return [...s]}
+function fOficinaNova(){open_(`<h2>Adicionar oficina</h2><label>Nome da oficina</label><input id="ofnome" placeholder="ex: Oficina da Maria"><div class="mut" style="font-size:12px;margin-top:6px">Ela passa a aparecer no Início, no envio de peças e nas entregas.</div><button class="btn" onclick="sOficinaNova()">Adicionar</button>`)}
+function sOficinaNova(){const n=val('ofnome').trim().replace(/\s+/g,' ');if(!n)return toast('Informe o nome');if(ofTodas().some(x=>x.toLowerCase()===n.toLowerCase()))return toast('Essa oficina já existe');
+  const nomes=[...((PAPP().ofics||{}).nomes||[]),n];acao('oficinaAdd',{nome:n},()=>{(D.entregas.oficinas=D.entregas.oficinas||[]).push(n)});prodSet('ofics',{nomes},n+' adicionada')}
 function ofLinhas(){const dono=D.user.dono;return ofNomes().map(n=>({n,r:ofResumo(n)})).sort((a,b)=>b.r.falta-a.r.falta).map(({n,r})=>
   `<button class="todo" onclick="OFN='${esc(n)}';ir('oficina')"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${n0(r.falta)} peças com ela · ${n0(r.semPc)} entregues na semana</small></span>${dono?`<span style="text-align:right;font-weight:800">${brl(r.semVal)}<div class="mut" style="font-size:11px;font-weight:400">semana</div></span>`:''}<span class="ar">›</span></button>`).join('')}
 let OFN='';
@@ -1388,6 +1393,7 @@ function vInicioP(){
   h+=sec('🚚','Entregas dos últimos 7 dias',n0(b7),f7?n0(f7)+' com defeito':'peças boas que chegaram',"ir('entregas')");
   h+=sec('⏳','Rolos descansando',n0(nd),'Antes de ir para o corte',"ir('descanso')");
   if(dono){let ab=0;try{ab=corteResumo().aberto+servResumo().aberto+pagAberto()}catch(e){}h+=sec('💰','Valor em aberto',brl(ab),'Cortador, oficinas e serviços',"ir('financeiro')")}
+  h+='<div class="sec-t"><span>Oficinas</span></div>'+ofLinhas()+(dono?'<button class="btn sec" style="margin-top:8px" onclick="fOficinaNova()">+ Adicionar oficina</button>':'');
   return h;
 }
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
