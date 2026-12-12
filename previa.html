@@ -1635,7 +1635,6 @@ function vInicioP(){
   {const A=ativos(),z=A.filter(x=>stk(x.status)==='ZERADO').length;h+=sec('📦','Estoque pronto',n0(soma(A,x=>x.estoque)),z?z+' zerado'+(z>1?'s':''):'nenhum zerado',"ir('estoque')")}
   h+=sec('🚚','Entregas dos últimos 7 dias',n0(b7),f7?n0(f7)+' com defeito':'peças boas que chegaram',"ir('entregas')");
   if(dono){let ab=0;try{ab=corteResumo().aberto+servResumo().aberto+pagAberto()}catch(e){}h+=sec('💰','Valor em aberto',brl(ab),'Cortador, oficinas e serviços',"ir('financeiro')")}
-  h+='<div style="height:8px"></div>'+ofB+cpB;
   return h;
 }
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
