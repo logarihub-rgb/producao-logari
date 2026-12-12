@@ -1123,17 +1123,18 @@ function sLote(){
 /* ---------- ENTREGAS ---------- */
 function vEntregas(){
   const E=D.entregas.itens,dono=D.user.dono;
-  const RP=recPend();let h='';
+  const RP=recPend();let h=dono?`<div class="lg-greet" style="margin-bottom:2px">Oficinas</div><div class="lg-sub">${ofNomes().length} oficina${ofNomes().length===1?'':'s'} · ${n0(D.producao.lotes.filter(l=>+l.falta>0).reduce((s,l)=>s+(+l.falta||0),0))} peças com elas</div>`:'';
   {const RT=retPend();if(dono&&RT.length)h+=`<div class="sec-t"><span>Retiradas para aprovar</span></div>`+RT.map(rtCard).join('')}
   if(dono&&RP.length)h+=`<div class="sec-t"><span>Para aprovar · contado pelo estoque</span><button onclick="ir('receb')">todos ›</button></div>`+RP.map(r=>rCard(r,true)).join('');
-  if(dono)h+=`<div class="sec-t"><span>🪡 Oficinas</span></div>`+ofLinhas()+`<button class="btn sec" style="margin:8px 0 6px" onclick="fOficinaNova()">+ Adicionar oficina</button>`;
+  if(dono)h+=ofLinhas()+`<button class="btn sec" style="margin:8px 0 6px" onclick="fOficinaNova()">+ Adicionar oficina</button>`;
   h+=`<button class="btn sec" style="margin:6px 0 12px" onclick="fEntrega()">+ Lançar entrega direto</button><div class="sec-t"><span>Entregas lançadas</span></div>`;
   const by={};E.forEach(e=>{(by[e.data]=by[e.data]||[]).push(e)});
-  Object.keys(by).sort().reverse().slice(0,20).forEach(d=>{
+  const DS=Object.keys(by).sort().reverse();DS.slice(0,PX.ents?30:3).forEach(d=>{
     const L=by[d],tb=L.reduce((s,e)=>s+e.boas,0),td=L.reduce((s,e)=>s+e.defeito,0);
     h+=`<div class="card"><div class="row sp"><b style="font:800 17px var(--serif)">${dbr(d)}</b><span><b>${n0(tb)}</b> boas${td?` · <span style="color:var(--bad)">${n0(td)} defeito</span>`:''}${dono?' · '+brl(L.reduce((s,e)=>s+(e.valor||0),0)):''}</span></div>
     <table style="margin-top:6px">${L.map(e=>`<tr class="${e.pend?'pend':''}" ${e.pend||!e.linha?'':`onclick="eEntrega(${e.linha})"`}><td>${esc(e.modelo)} ${tamCurto(e.tam)} <span class="dot" style="background:${COR_HEX[e.cor]||'#888'}"></span> ${esc(e.cor)}${e.lote?' <span class="mut">'+esc(LN(e.lote))+'</span>':''}</td><td>${n0(e.boas)}${e.defeito?` <span style="color:var(--bad)">+${e.defeito}d</span>`:''}</td><td class="mut" style="font-size:11px">${esc(e.oficina)}</td></tr>`).join('')}</table></div>`;
   });
+  if(DS.length>3)h+=`<button class="tog" style="width:100%;margin-top:6px" onclick="PX.ents=!PX.ents;render()">${PX.ents?'Mostrar menos':'Ver mais entregas ('+(Math.min(30,DS.length)-3)+' dias)'}</button>`;
   if(!E.length)h+='<p class="mut">Nenhuma entrega lançada.</p>';
   return h;
 }
