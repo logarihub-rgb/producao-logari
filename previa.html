@@ -250,6 +250,8 @@ main{padding-bottom:96px}
 .rtab td{padding:8px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
 .rtab td small{display:block;color:var(--mut);font-size:11.5px}
 .rtab .rsum td{font-weight:700;border-top:1px solid var(--acc)}
+.pipe{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:4px;margin:0 0 12px}.pipe>button{background:var(--card);border:1px solid var(--lg-borda,var(--line));border-radius:16px;padding:12px 6px;color:var(--ink);font:inherit;text-align:center}.pipe>button b{display:block;font:800 28px Inter,system-ui,sans-serif;letter-spacing:-1px;color:var(--acc)}.pipe>button span{display:block;font-size:13px;font-weight:600;margin-top:2px}.pipe>button small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}.pipe>i{align-self:center;color:var(--mut);font-style:normal;font-size:18px}
+.lc{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lc b.n{font:800 20px Inter,system-ui,sans-serif;letter-spacing:-.5px;color:var(--acc)}
 .hero.sm{padding:13px 16px!important;border-radius:18px!important;margin-bottom:12px!important}.hero.sm .num{font-size:32px!important;margin:3px 0 1px!important}.hero.sm .sub{font-size:12px}
 .qa2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 10px}.qa2 button{border:0;border-radius:16px;padding:16px 8px;font:800 15px Inter,system-ui,sans-serif;color:#15120e;background:radial-gradient(130% 120% at 0% 0%,var(--gold-2) 0%,var(--gold) 45%,var(--gold-3) 100%);box-shadow:0 14px 30px -16px #c9a24d90}.qa2 button i{display:block;font-style:normal;font-size:24px;margin-bottom:4px}.qa2 button:active{transform:scale(.97)}
 .btn-serv{width:100%;margin:0 0 14px;background:var(--card);border:1px solid var(--lg-borda,var(--line));border-radius:12px;padding:11px;color:var(--ink);font:600 14px inherit}
@@ -669,7 +671,7 @@ const VIEWS={inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),fina
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'producao',oficina:'producao',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
-  const dn=!!D.user.dono;if(!dn)$('#navfin').style.display='none';document.querySelectorAll('nav .sohdono').forEach(b=>b.style.display=dn?'':'none');document.querySelectorAll('nav .sohequipe').forEach(b=>b.style.display=dn?'none':'');{const hm=$('#hmais');if(hm){hm.style.display=dn?'':'none';hm.classList.toggle('on',TAB==='mais')}}
+  const dn=!!D.user.dono;$('#navfin').style.display=dn?'':'none';document.querySelectorAll('nav .sohdono').forEach(b=>b.style.display=dn?'':'none');document.querySelectorAll('nav .sohequipe').forEach(b=>b.style.display=dn?'none':'');{const hm=$('#hmais');if(hm){hm.style.display=dn?'':'none';hm.classList.toggle('on',TAB==='mais')}}
   let h='';try{h=VIEWS[TAB]()}catch(e){h='<p class="mut">Erro ao montar a tela: '+esc(e.message)+'</p>'}
   if(TAB==='assist'){$('#view').innerHTML=vFila()+h;fimChat();return}
   $('#view').innerHTML=vFila()+(NV[TAB]&&TAB!=='recibo'?`<button class="tog noprint" style="margin-bottom:12px" onclick="ir('${NV[TAB]}')">‹ Voltar</button>`:'')+h}
@@ -746,7 +748,8 @@ function lgRank(arr,tot,max,fmt,ic){const mx=arr.length?arr[0][1]:1;return arr.s
 let FMOD='Todos';
 function vEstoque(){
   const A=ativos(),nf=A.filter(ehFalta).length,mods=[...new Set(A.map(x=>x.modelo))],rp=recPend().length;
-  return `<div class="qa2" style="margin-bottom:10px"><button onclick="fReceb()"><i>📥</i>Receber da oficina</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirar peças</button></div>${D.user.dono?`<div class="qa" style="margin:0 0 12px;grid-template-columns:repeat(4,1fr)"><button onclick="ir('vendas')"><i>📈</i>Vendas</button><button onclick="ir('resumo')"><i>🗓</i>Resumo do mês</button><button onclick="ir('relatorio')"><i>📄</i>Relatório</button><button onclick="ir('etiquetas')"><i>🏷</i>Etiquetas</button></div>`:''}`+`<div class="row" style="gap:6px;margin-bottom:10px"><input class="sbox" style="margin:0;flex:1" placeholder="Buscar modelo, cor…" value="${esc(Q)}" oninput="buscaQ(this.value)"><button class="ib" aria-label="Ler etiqueta" onclick="lerQR(v=>{const x=skuPorQR(v);x?detSku(x.sku):toast('Etiqueta não reconhecida')})">📷</button><button class="ib" aria-label="Ajuste" onclick="fAjuste()">±</button></div>
+  const RT=retPend();
+  return (RT.length?(D.user.dono?retAviso():RT.map(rtCard).join('')):'')+`<div class="qa2" style="margin-bottom:10px"><button onclick="fReceb()"><i>📥</i>Receber da oficina</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirar peças</button></div>${D.user.dono?`<div class="qa" style="margin:0 0 12px;grid-template-columns:repeat(4,1fr)"><button onclick="ir('vendas')"><i>📈</i>Vendas</button><button onclick="ir('resumo')"><i>🗓</i>Resumo do mês</button><button onclick="ir('relatorio')"><i>📄</i>Relatório</button><button onclick="ir('etiquetas')"><i>🏷</i>Etiquetas</button></div>`:''}`+`<div class="row" style="gap:6px;margin-bottom:10px"><input class="sbox" style="margin:0;flex:1" placeholder="Buscar modelo, cor…" value="${esc(Q)}" oninput="buscaQ(this.value)"><button class="ib" aria-label="Ler etiqueta" onclick="lerQR(v=>{const x=skuPorQR(v);x?detSku(x.sku):toast('Etiqueta não reconhecida')})">📷</button><button class="ib" aria-label="Ajuste" onclick="fAjuste()">±</button></div>
   <div class="lgsum"><div><i class="ok">${LGI.caixa}</i><small>Prontas</small><b>${n0(soma(A,x=>x.estoque))}</b></div><div><i class="of">${LGI.tesoura}</i><small>Na oficina</small><b>${n0(soma(A,x=>x.producao))}</b></div><div><i class="${nf?'al':'ok'}">${LGI.alerta}</i><small>Faltando</small><b style="color:${nf?'#ff8a65':'var(--ok)'}">${nf}</b></div></div>
   ${D.user.dono?projCard():""}<div class="chips lgchips"><button class="${FS!=='FALTA'&&FMOD==='Todos'?'on':''}" onclick="FS='Todos';FMOD='Todos';render()">Tudo</button><button class="${FS==='FALTA'?'on':''}" onclick="FS=FS==='FALTA'?'Todos':'FALTA';render()"><span class="pt"></span>Faltando ${nf}</button>${mods.map(m=>`<button class="${FMOD===m?'on':''}" onclick="FMOD=FMOD==='${esc(m)}'?'Todos':'${esc(m)}';render()">${lgPeca(m,FMOD===m?'#1e1608':'#3a3226',20)}${esc(m)}</button>`).join('')}</div>
   <div id="elist">${listaEstoque()}</div>
@@ -941,8 +944,8 @@ function vProducao(){
   const P=D.producao,dono=D.user.dono;
   const lab=P.lotes.filter(l=>+l.falta>0),nof=lab.reduce((s,l)=>s+(+l.falta||0),0);
   const EP=pedidosAbertos(),fim=P.lotes.filter(l=>!(+l.falta>0)&&!l.pend),abertos=P.lotes.filter(l=>+l.falta>0||l.pend);
-  const st=(n,t,sub,go)=>`<button onclick="${go}"><b>${n}</b>${t}<small style="display:block;font-size:11px;color:var(--mut);margin-top:2px">${sub}</small></button>`;
-  let h=`<div class="stt" style="grid-template-columns:repeat(3,1fr)">${st(EP.length,'No corte',EP.reduce((s,e)=>s+e.rolos.length,0)+' rolos',"document.getElementById('sec-corte').scrollIntoView({behavior:'smooth'})")}${st(abertos.length,'Na costura',n0(nof)+' peças',"document.getElementById('sec-cost').scrollIntoView({behavior:'smooth'})")}${st(fim.length,'Concluídas','ver',"PX.fim=1;render();setTimeout(()=>document.getElementById('sec-fim').scrollIntoView({behavior:'smooth'}),50)")}</div>`;
+  const st=(n,t,sub,go)=>`<button onclick="${go}"><b>${n}</b><span>${t}</span><small>${sub}</small></button>`;
+  let h=`<div class="pipe">${st(EP.length,'No corte',EP.reduce((s,e)=>s+e.rolos.length,0)+' rolos',"document.getElementById('sec-corte').scrollIntoView({behavior:'smooth'})")}<i>›</i>${st(abertos.length,'Na costura',n0(nof)+' peças',"document.getElementById('sec-cost').scrollIntoView({behavior:'smooth'})")}<i>›</i>${st(fim.length,'Concluídas','tocar para ver',"PX.fim=1;render();setTimeout(()=>document.getElementById('sec-fim').scrollIntoView({behavior:'smooth'}),50)")}</div>`;
   if(dono)h+=`<button class="btn" style="margin:4px 0 12px" onclick="fPedido()">+ Nova produção</button>`;
   h+=`<div class="sec-t" id="sec-corte"><span>No corte · pedidos</span></div>`+(EP.length?cpHTML(EP):'<p class="mut" style="margin:4px 4px 10px">Nenhum corte pedido.</p>');
   if(dono)h+=`<div class="qa" style="margin:10px 0 4px"><button onclick="ir('planejar')"><i>✂️</i>Planejar corte</button><button onclick="planoPDF()"><i>📋</i>Plano (PDF)</button><button onclick="ir('tecido')"><i>🧵</i>Tecido</button></div>`;
@@ -950,10 +953,11 @@ function vProducao(){
   const LS=abertos.slice().reverse().concat(PX.fim?[null].concat(fim.slice().reverse()):[]);
   LS.forEach(l=>{if(l===null){h+=`<div class="sec-t" id="sec-fim"><span>Concluídas</span><button onclick="PX.fim=0;render()">esconder</button></div>`;return}
     const ch=l.totalCortadas?Math.max(0,l.totalCortadas-l.falta):0,pct=l.totalCortadas?ch/l.totalCortadas*100:0;
-    h+=`<div class="card ${l.pend?'pend':''}"><div class="row sp"><b style="font:800 22px var(--serif);color:var(--acc)">${esc(LN(l.lote))}</b><span class="pill ${/conclu|ok|✅/i.test(l.situacao)?'ok':'pe'}">${esc(l.situacao||'—')}</span></div>
-    <div class="mut" style="font-size:13px">Corte ${dbr(l.data)} · risco ${n1(l.risco)} m${l.mkg?' · '+n1(l.mkg)+' m/kg':''}</div>${l.pend?'':prazoHTML(l)+(dono?custoLinha(l)+rolosTecLinha(l):'')}
+    const ofs=[...new Set(((ETP().envios||{})[l.lote]||[]).map(x=>x.oficina).filter(Boolean))];
+    h+=`<div class="card ${l.pend?'pend':''}"><div class="lc"><b class="n">${esc(LN(l.lote))}</b><span class="pill ${/conclu|ok|✅/i.test(l.situacao)?'ok':'pe'}">${esc(l.situacao||'—')}</span></div>
+    <div class="mut" style="font-size:13px;margin-top:2px">${ofs.length?'🪡 '+esc(ofs.join(', '))+' · ':''}corte ${dbr(l.data)}</div>
     <div class="prog"><i style="width:${pct}%"></i></div>
-    <div class="row sp" style="font-size:13px"><span>${n0(ch)} de ${n0(l.totalCortadas)} peças chegaram</span><b style="color:${l.falta?'var(--warn)':'var(--ok)'}">falta ${n0(l.falta)}</b></div>${l.pend?'':etapasHTML(l)}${PX[l.lote]?`
+    <div class="row sp" style="font-size:13.5px"><span>${n0(ch)} de ${n0(l.totalCortadas)} chegaram</span><b style="color:${l.falta?'var(--warn)':'var(--ok)'}">falta ${n0(l.falta)}</b></div>${PX[l.lote]?`<div class="mut" style="font-size:13px;margin-top:8px">Risco ${n1(l.risco)} m${l.mkg?' · '+n1(l.mkg)+' m/kg':''}</div>${l.pend?'':prazoHTML(l)+(dono?custoLinha(l)+rolosTecLinha(l):'')+etapasHTML(l)}
     <table style="margin-top:8px"><tr><th></th>${CORES.map(c=>`<th><span class="dot" style="background:${COR_HEX[c]}"></span></th>`).join('')}</tr>
     <tr><td>Rolos</td>${CORES.map(c=>`<td>${n0(l.rolos[c])}</td>`).join('')}</tr>
     <tr><td>Folhas</td>${CORES.map(c=>`<td>${n0(l.folhas[c])}</td>`).join('')}</tr>
@@ -1120,6 +1124,7 @@ function sLote(){
 function vEntregas(){
   const E=D.entregas.itens,dono=D.user.dono;
   const RP=recPend();let h='';
+  {const RT=retPend();if(dono&&RT.length)h+=`<div class="sec-t"><span>Retiradas para aprovar</span></div>`+RT.map(rtCard).join('')}
   if(dono&&RP.length)h+=`<div class="sec-t"><span>Para aprovar · contado pelo estoque</span><button onclick="ir('receb')">todos ›</button></div>`+RP.map(r=>rCard(r,true)).join('');
   h+=`<button class="btn sec" style="margin:6px 0 12px" onclick="fEntrega()">+ Lançar entrega direto</button><div class="sec-t"><span>Entregas lançadas</span></div>`;
   const by={};E.forEach(e=>{(by[e.data]=by[e.data]||[]).push(e)});
@@ -1138,7 +1143,7 @@ function fEntrega(){
   const lotes=[...new Set([...(D.entregas.lotes||[]),...D.producao.lotes.map(l=>l.lote)])].filter(Boolean);
   open_(`<h2>Entrega da oficina</h2>
   <div class="grid2"><div><label>Data</label><input id="edata" type="date" value="${hoje()}"></div><div><label>Lote</label><select id="elote"><option value="">—</option>${lotes.map(l=>`<option ${l===(D.producao.lotes.slice(-1)[0]||{}).lote?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
-  <label>Oficina</label><select id="eofi"><option value="">Do lote (padrão)</option>${ofTodas().map(o=>`<option>${esc(o)}</option>`).join('')}</select>
+  <label>Oficina</label><select id="eofi"><option value="">Escolha a oficina</option>${ofTodas().map(o=>`<option>${esc(o)}</option>`).join('')}</select>
   <div id="eblocos"></div>
   <div class="row" style="gap:8px;margin-top:10px"><button class="btn sec" style="margin:0" onclick="BL.push({k:''});desenhaBlocos()">+ Outro modelo / tamanho</button><button class="btn sec" style="margin:0;max-width:110px" onclick="lerQR(v=>scanBloco(v,BL,desenhaBlocos,'eb_'))">📷 Ler</button></div>
   <label>Observação</label><input id="eobs">
@@ -1161,6 +1166,7 @@ async function sEntrega(){
   if(!itens.length)return toast('Informe as quantidades');
   const tot=itens.reduce((s,i)=>s+i.boas,0);
   if(!await pergunta(`Lançar ${tot} peças boas em ${itens.length} linha(s)?`,'Lançar'))return;
+  if(!val('eofi'))return toast('Escolha a oficina que entregou');
   const P={data:val('edata'),lote:val('elote'),oficina:val('eofi'),obs:val('eobs'),itens};
   acao('novaEntrega',P,()=>itens.slice().reverse().forEach(i=>D.entregas.itens.unshift(Object.assign({},i,{tam:i.tam,data:P.data,lote:P.lote,oficina:P.oficina||'',pend:true}))));
 }
@@ -1196,9 +1202,9 @@ function ofResumo(nome){
   return{lotes,falta:lotes.reduce((s,x)=>s+x.falta,0),E,sem,semPc:semAt.reduce((s,e)=>s+(+e.boas||0),0),semVal:semAt.reduce((s,e)=>s+(+e.valor||0),0)};
 }
 function ofNomes(){const s=new Set();const EV=ETP().envios||{};D.producao.lotes.filter(l=>l._resto).forEach(l=>(EV[l.lote]||[]).forEach(x=>x.oficina&&s.add(x.oficina)));
-  D.entregas.itens.filter(e=>e.oficina&&e.data>=addDias(hoje(),-30)).forEach(e=>s.add(e.oficina));((PAPP().ofics||{}).nomes||[]).forEach(n=>s.add(n));return [...s]}
+  D.entregas.itens.filter(e=>e.oficina&&e.data>=addDias(hoje(),-30)).forEach(e=>s.add(e.oficina));((PAPP().ofics||{}).nomes||[]).forEach(n=>s.add(n));return [...s].filter(n=>n&&n.trim()!=='-'&&!/^teste$/i.test(n.trim()))}
 /* oficinas parceiras: adicionar uma nova (entra na lista de oficinas do envio e das entregas) */
-function ofTodas(){const s=new Set(D.entregas.oficinas||[]);((PAPP().ofics||{}).nomes||[]).forEach(n=>s.add(n));return [...s]}
+function ofTodas(){const s=new Set(D.entregas.oficinas||[]);((PAPP().ofics||{}).nomes||[]).forEach(n=>s.add(n));return [...s].filter(n=>n&&n.trim()!=='-'&&!/^teste$/i.test(n.trim()))}
 function fOficinaNova(){open_(`<h2>Adicionar oficina</h2><label>Nome da oficina</label><input id="ofnome" placeholder="ex: Oficina da Maria"><div class="mut" style="font-size:12px;margin-top:6px">Ela passa a aparecer no Início, no envio de peças e nas entregas.</div><button class="btn" onclick="sOficinaNova()">Adicionar</button>`)}
 function sOficinaNova(){const n=val('ofnome').trim().replace(/\s+/g,' ');if(!n)return toast('Informe o nome');if(ofTodas().some(x=>x.toLowerCase()===n.toLowerCase()))return toast('Essa oficina já existe');
   const nomes=[...((PAPP().ofics||{}).nomes||[]),n];acao('oficinaAdd',{nome:n},()=>{(D.entregas.oficinas=D.entregas.oficinas||[]).push(n)});prodSet('ofics',{nomes},n+' adicionada')}
@@ -1503,7 +1509,7 @@ function fReceb(base){
   open_(`<h2>Receber da oficina</h2>
   ${base&&base.dev?`<div class="card alert warn" style="margin:0 0 10px"><b>Recontar</b><div style="font-size:13.5px">${esc(base.dev.obs||'O dono pediu para recontar.')}</div></div>`:''}
   <div class="grid2"><div><label>Data</label><input id="rdata" type="date" value="${base?base.data:hoje()}"></div><div><label>Lote</label><select id="rlote"><option value="">—</option>${lotes.map(l=>`<option value="${esc(l)}" ${l===(base?base.lote:ul)?'selected':''}>${esc(LN(l))}</option>`).join('')}</select></div></div>
-  <label>Oficina</label><select id="rofi"><option value="">Do lote (padrão)</option>${ofTodas().map(o=>`<option ${base&&base.oficina===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+  <label>Oficina</label><select id="rofi"><option value="">Escolha a oficina</option>${ofTodas().map(o=>`<option ${base&&base.oficina===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
   <p class="mut" style="font-size:12.5px;margin:10px 2px 0">Conte os packs de 50 e as peças soltas. Em "Oficina disse", coloque o que a oficina falou ou escreveu no papel.</p>
   <div id="rblocos"></div>
   <button class="btn sec" style="margin:10px 0 0" onclick="RB.bl.push({k:'',c:{}});rDesenha()">+ Outro modelo / tamanho</button>
@@ -1536,6 +1542,7 @@ async function sReceb(){const linhas=rLinhas().filter(l=>l.total>0);
   if(!linhas.length)return toast('Conte pelo menos uma cor');
   if(RB.up)return toast('Espere a foto terminar de subir');
   if(!RB.foto)return toast('Tire a foto das peças antes de enviar');
+  if(!val('rofi'))return toast('Escolha a oficina que entregou');
   const tot=linhas.reduce((s,l)=>s+l.total,0);
   if(!await pergunta(`Enviar ${n0(tot)} peças para aprovação?`,'Enviar'))return;
   const P={id:RB.id,data:val('rdata'),lote:val('rlote'),oficina:val('rofi'),obs:val('robs'),linhas,foto:RB.foto,papel:RB.papel};
@@ -1572,12 +1579,25 @@ function vReceb(){const dono=D.user.dono,P=recPend(),V=recVolta(),A=RECS().filte
   if(A.length)h+=`<div class="k" style="margin:16px 4px 6px">Aprovados</div>`+A.map(r=>rCard(r,false)).join('');
   return h}
 
+/* retirada feita pela equipe: fica pendente até o dono aprovar */
+function retPend(){const P=PAPP();return Object.keys(P).filter(k=>/^rt-/.test(k)&&P[k]&&P[k].status==='pendente').map(k=>Object.assign({id:k},P[k])).sort((a,b)=>String(b.em||'').localeCompare(String(a.em||'')))}
+function rtCard(x){const dono=D.user.dono,t=(x.itens||[]).reduce((s,i)=>s+(+i.qtd||0),0);
+  return `<div class="card alert warn"><div class="row sp"><b>Retirada · ${esc(x.motivoTxt||x.motivo||'')}</b><span class="pill pe">${dono?'para aprovar':'aguardando aprovação'}</span></div>
+  <div class="mut" style="font-size:12.5px;margin-top:2px">${dbr(x.data)} · pedida por ${esc(x.por||'—')}${x.obs?' · '+esc(x.obs):''}</div>
+  <div style="font-size:14px;margin-top:6px">${(x.itens||[]).map(i=>`<div class="row sp"><span><span class="dot" style="background:${COR_HEX[i.cor]||'#888'}"></span> ${esc(i.modelo)} ${tamCurto(i.tam)} ${esc(i.cor)}</span><b>${i.qtd>0?'+':''}${n0(i.qtd)}</b></div>`).join('')}<div class="row sp" style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><b>${t>0?'+':''}${n0(t)} peças</b></div></div>
+  ${dono?`<button class="btn" onclick="rtAprovar('${x.id}')">Aprovar retirada</button><button class="btn sec" onclick="rtRecusar('${x.id}')">Recusar</button>`:''}</div>`}
+async function rtAprovar(id){const x=PAPP()[id];if(!x)return;if(!await pergunta('Aprovar esta retirada? As peças saem do estoque.','Aprovar'))return;
+  acao('novoAjuste',{data:x.data,motivo:x.motivo,obs:(x.obs?x.obs+' · ':'')+'pedido por '+(x.por||'equipe'),itens:x.itens},()=>(x.itens||[]).forEach(i=>{const s=skuDe(i.modelo+'|'+i.tam,i.cor);if(s)s.estoque+=i.qtd}));prodSet(id,null,'Retirada aprovada')}
+async function rtRecusar(id){if(!await pergunta('Recusar esta retirada? Nada sai do estoque.','Recusar',true))return;prodSet(id,null,'Retirada recusada')}
+const retAviso=()=>{const n=retPend().length;return n?`<div class="card alert warn" onclick="ir('${D.user.dono?'entregas':'estoque'}')"><div class="row sp"><b>${n} retirada${n>1?'s':''} ${D.user.dono?'para aprovar':'aguardando aprovação'}</b><span class="mut" style="font-size:12px">ver ›</span></div></div>`:''};
+
 /* ---------- PARTE DO ESTOQUE (quem recebe as peças) ---------- */
 function vEstIni(){
   const A=ativos(),est=soma(A,x=>x.estoque),cnt=k=>A.filter(x=>stk(x.status)===k).length,V=recVolta(),P=recPend();
   let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${n0(cnt('ZERADO'))} zerado${cnt('ZERADO')===1?'':'s'} · ${n0(cnt('REPOR'))} para repor</div>`;
   h+=`<div class="hero sm"><div class="hl">Estoque pronto</div><div class="num">${n0(est)} <span style="font:600 15px Inter,sans-serif">peças</span></div><div class="sub">toque em Estoque para ver cada peça</div></div>`;
   if(V.length)h+=`<div class="card alert bad" onclick="ir('receb')"><b>${V.length} recebimento${V.length>1?'s':''} para recontar</b><div class="mut" style="font-size:13px;margin-top:2px">O dono pediu para contar de novo.</div></div>`;
+  h+=retAviso();
   if(P.length)h+=`<div class="card" onclick="ir('receb')"><div class="row sp"><b>${P.length} recebimento${P.length>1?'s':''} esperando aprovação</b><span class="mut" style="font-size:12px">ver ›</span></div></div>`;
   h+=`<div class="qa2"><button onclick="fReceb()"><i>📥</i>Receber da oficina</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirar peças</button></div>`;
   h+=`<div class="stt">${[['ZERADO','Zerados','#ff8a65'],['REPOR','Repor','#f5916b'],['ATENCAO','Atenção','var(--warn)'],['OK','OK','var(--ok)']].map(([k,t,c])=>`<button onclick="FS='${k==='OK'?'Todos':'FALTA'}';FMOD='Todos';ir('estoque')"><b style="color:${c}">${cnt(k)}</b>${t}</button>`).join('')}</div>`;
@@ -1607,7 +1627,7 @@ function vInicioP(){
   const sec=(ic,nome,v,sub,go)=>`<button class="todo" onclick="${go}"><span class="ic" style="background:var(--soft);color:var(--acc)">${ic}</span><span class="tx"><b>${nome}</b><small>${sub}</small></span><span style="text-align:right;font-weight:800">${v}</span><span class="ar">›</span></button>`;
   const ofB='<div class="sec-t"><span>Oficinas</span></div>'+ofLinhas()+(dono?'<button class="btn sec" style="margin:8px 0 14px" onclick="fOficinaNova()">+ Adicionar oficina</button>':'<div style="height:10px"></div>');
   const EP=pedidosAbertos(),cpB=EP.length?'<div class="sec-t"><span>Cortes pedidos</span></div>'+cpHTML(EP)+'<div style="height:6px"></div>':'';
-  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${EP.length} no corte · ${lab.length} na costura</div>${(()=>{const rp=recPend().length;return rp?`<div class="card alert warn" onclick="ir('receb')"><div class="row sp"><b>${rp} recebimento${rp>1?'s':''} para aprovar</b><span class="mut" style="font-size:12px">ver ›</span></div><div class="mut" style="font-size:13px;margin-top:2px">O estoque contou o que chegou da oficina. Confira a foto e aprove.</div></div>`:''})()}${ofB}${cpB}<div class="hero sm"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
+  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${EP.length} no corte · ${lab.length} na costura</div>${(()=>{const rp=recPend().length;return rp?`<div class="card alert warn" onclick="ir('receb')"><div class="row sp"><b>${rp} recebimento${rp>1?'s':''} para aprovar</b><span class="mut" style="font-size:12px">ver ›</span></div><div class="mut" style="font-size:13px;margin-top:2px">O estoque contou o que chegou da oficina. Confira a foto e aprove.</div></div>`:''})()}${retAviso()}${ofB}${cpB}<div class="hero sm"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
   h+=sec('✂️','Produção',n0(lab.length+pedidosAbertos().length),pedidosAbertos().length+' no corte · '+lab.length+' na costura',"ir('producao')");
   {const A=ativos(),z=A.filter(x=>stk(x.status)==='ZERADO').length;h+=sec('📦','Estoque pronto',n0(soma(A,x=>x.estoque)),z?z+' zerado'+(z>1?'s':''):'nenhum zerado',"ir('estoque')")}
   h+=sec('🚚','Entregas dos últimos 7 dias',n0(b7),f7?n0(f7)+' com defeito':'peças boas que chegaram',"ir('entregas')");
@@ -1804,6 +1824,7 @@ async function sAjuste(){const itens=itensAj();if(!itens.length)return toast('Na
   if(!await pergunta(`Lançar ajuste "${AJM}" de ${t>0?'+':''}${t} peças em ${itens.length} SKU(s)?`,'Lançar'))return;
   const mot=AJM==='Venda de atacado'?'Outro':AJM==='Ajuste de contagem'?'Contagem/Inventário':AJM,ob=val('aobs');
   const P={data:val('adata'),motivo:mot,obs:AJM==='Venda de atacado'?'Venda de atacado'+(ob?' · '+ob:''):ob,itens};
+  if(!D.user.dono){prodSet('rt-'+uidP(),Object.assign({},P,{motivoTxt:AJM,em:new Date().toISOString(),status:'pendente',por:D.user.nome}),'Retirada enviada para aprovação');return}
   acao('novoAjuste',P,()=>itens.forEach(i=>{const x=skuDe(i.modelo+'|'+i.tam,i.cor);if(x)x.estoque+=i.qtd}))}
 
 // ---------- EDITAR / APAGAR ENTREGA ----------
