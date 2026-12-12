@@ -634,7 +634,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v35',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v36',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
@@ -982,35 +982,48 @@ function gradeReal(enc,folhas,ex){const L=Object.keys(enc).filter(k=>enc[k]),C=C
   return `<table class="rq"><tr><th></th>${C.map(c=>`<th><span class="dot" style="background:${COR_HEX[c]}"></span></th>`).join('')}</tr>${L.map(k=>`<tr><td style="white-space:nowrap;font-size:12.5px">${esc(k)}</td>${C.map(c=>`<td><input class="rqi" data-k="${esc(k)}" data-c="${c}" inputmode="numeric" value="${v(k,c)}" style="padding:7px 4px;text-align:center;font-size:14px"></td>`).join('')}</tr>`).join('')}</table>
   <div class="mut" style="font-size:12px;margin-top:4px">Já vem com o cálculo (folhas × encaixe). Troque pelo que contou de verdade.</div>`}
 function leReal(){return [...document.querySelectorAll('.rqi')].map(i=>{const [m,t]=i.dataset.k.split(' ');return{modelo:m,tam:TAMF(t),cor:i.dataset.c,qtd:Math.round(num(i.value))}}).filter(x=>x.qtd>0)}
-function montaReal(){const enc={},folhas={};['Malta R1','Malta R3','Mulc R1','Mulc R3','Ret R1','Ret R3'].forEach(e=>{const v=num(val('le_'+e.replace(' ','_')));if(v)enc[e]=v});CORES.forEach(c=>folhas[c]=num(val('lf_'+c)));$('#lreal').innerHTML=gradeReal(enc,folhas)}
+function montaReal(){const enc=ltEnc('lm'),folhas={};CORES.forEach(c=>folhas[c]=num(val('lf_'+c)));$('#lreal').innerHTML=gradeReal(enc,folhas)}
 function fReal(lote){const l=D.producao.lotes.find(x=>x.lote===lote);
   open_(`<h2>Contagem real · ${esc(lote)}</h2>${gradeReal(l.encaixe,l.folhas,ETP().real[lote])}<button class="btn" onclick="sReal('${esc(lote)}')">Salvar contagem</button>`)}
 function sReal(lote){const R=leReal();if(!R.length)return toast('Informe as peças');
   acao('corteReal',{lote,real:R},()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});e.real[lote]=R;const l=D.producao.lotes.find(x=>x.lote===lote);if(l){l.totalCortadas=R.reduce((s,x)=>s+x.qtd,0)}})}
 function marcaDesc(){const R={};CORES.forEach(c=>R[c]=0);document.querySelectorAll('.ldesc:checked').forEach(i=>{const x=(D.descanso||[]).find(y=>y.linha===+i.value);if(x)CORES.forEach(c=>R[c]+=+x.rolos[c]||0)});CORES.forEach(c=>{$('#lr_'+c).value=R[c]||''})}
 function proxLote(){const cs=D.producao.lotes.map(l=>l.lote).concat(Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>PAPP()[k].cod||''));const ns=cs.map(c=>+(/^(?:LOG-?)?P(\d+)$/i.exec(c)||[0,0])[1]);return 'Log-P'+((Math.max(0,...ns))+1)}
+/* novo lote: o risco é montado por modelo + tamanho + encaixes (pode ter mais de um modelo), com retalho opcional */
+const LT_MOD=['Malta','Mulc','Ret'],LT_TAM=[['R1','P/M'],['R3','G']];
+function ltLinha(pre){return `<div class="row ltl" style="gap:6px;margin-top:6px"><select class="${pre}m" style="flex:1.3">${LT_MOD.map(m=>`<option value="${m}">${esc(MODN[m]||m)}</option>`).join('')}</select><select class="${pre}t" style="flex:1">${LT_TAM.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><input class="${pre}e" inputmode="numeric" placeholder="encaixes" style="flex:1"><button class="btn sec sm" style="flex:none;width:auto;margin:0;padding:6px 10px" onclick="this.parentNode.remove();ltValor()">×</button></div>`}
+function ltAdd(pre,box){$('#'+box).insertAdjacentHTML('beforeend',ltLinha(pre))}
+function ltEnc(pre){const o={};[...document.querySelectorAll('.'+pre+'e')].forEach(inp=>{const r=inp.parentNode,n=num(inp.value);if(!n)return;const k=r.querySelector('.'+pre+'m').value+' '+r.querySelector('.'+pre+'t').value;o[k]=(o[k]||0)+n});return o}
+function ltValor(){const kg=num(val('lkg')),pk=num(val('lpkg')),b=$('#lvalt');if(b)b.textContent=kg&&pk?brl(kg*pk):'—'}
+function ltRet(){$('#lretbox').style.display=$('#lret').checked?'':'none'}
 function fLote(){
-  const enc=['Malta R1','Malta R3','Mulc R1','Mulc R3','Ret R1','Ret R3'];
-  const box=(id,lab)=>`<div><label>${lab}</label><input id="${id}" inputmode="decimal" placeholder="0"></div>`;
+  const box=(id,lab)=>`<div><label>${lab}</label><input id="${id}" inputmode="decimal" placeholder="0"></div>`;let pk='28,50';try{pk=localStorage.getItem('prd_pkg')||pk}catch(e){}
   open_(`<h2>Novo lote de corte</h2>
   <div class="grid2"><div><label>Lote</label><input id="llote" value="${proxLote()}"></div><div><label>Data</label><input id="ldata" type="date" value="${hoje()}"></div></div>
   <label>Comprimento do risco (m)</label><input id="lrisco" inputmode="decimal" placeholder="ex: 9,43">
-  <div class="k" style="margin-top:14px">Encaixe no risco (vezes)</div><div class="n6">${enc.map(e=>box('le_'+e.replace(' ','_'),e)).join('')}</div>
+  <div class="k" style="margin-top:14px">Modelos no risco</div><div class="mut" style="font-size:12px">Escolha o modelo, o tamanho e quantas vezes encaixou. Pode ter mais de um modelo no mesmo risco.</div>
+  <div id="lmods">${ltLinha('lm')}</div><button class="btn sec" style="margin-top:8px" onclick="ltAdd('lm','lmods')">+ Modelo ou tamanho</button>
+  <label class="check" style="margin-top:14px;font-size:15px"><input type="checkbox" id="lret" onchange="ltRet()"> <b>Teve retalho?</b></label>
+  <div id="lretbox" style="display:none;margin-top:6px"><label>Comprimento do risco do retalho (m)</label><input id="lrmet" inputmode="decimal" placeholder="opcional">
+    <div class="k" style="margin-top:10px">Modelos no retalho</div><div id="lrmods">${ltLinha('lr')}</div><button class="btn sec" style="margin-top:8px" onclick="ltAdd('lr','lrmods')">+ Modelo ou tamanho</button>
+    <div class="k" style="margin-top:10px">Folhas do retalho por cor</div><div class="n4">${CORES.map(c=>box('lrf_'+c,c)).join('')}</div></div>
   ${(D.descanso||[]).some(x=>x.sit==='Descansando')?`<div class="k" style="margin-top:14px">Rolos que estavam descansando</div>${(D.descanso||[]).filter(x=>x.sit==='Descansando'&&x.linha).map(x=>`<label class="check" style="margin-top:6px;font-size:14px"><input type="checkbox" class="ldesc" value="${x.linha}" onchange="marcaDesc()"> ${esc(MODN[x.modelo]||x.modelo)} · ${dbr(x.data)} · ${CORES.filter(c=>+x.rolos[c]).map(c=>c+' '+x.rolos[c]).join(', ')}</label>`).join('')}`:''}
   <div class="k" style="margin-top:14px">Rolos por cor</div><div class="n4">${CORES.map(c=>box('lr_'+c,c)).join('')}</div>
   <div class="k" style="margin-top:14px">Folhas enfestadas por cor</div><div class="n4">${CORES.map(c=>box('lf_'+c,c)).join('')}</div>
-  <div class="grid2" style="margin-top:6px"><div><label>Kg total (opcional)</label><input id="lkg" inputmode="decimal"></div>${D.user.dono?`<div><label>Valor tecido R$ (opcional)</label><input id="lval" inputmode="decimal"></div>`:''}</div>
+  <div class="grid2" style="margin-top:6px"><div><label>Kg total (opcional)</label><input id="lkg" inputmode="decimal" oninput="ltValor()"></div>${D.user.dono?`<div><label>Valor do kg R$</label><input id="lpkg" inputmode="decimal" value="${esc(pk)}" oninput="ltValor()"></div>`:''}</div>
+  ${D.user.dono?'<div class="mut" style="font-size:13px;margin-top:4px">Valor do tecido: <b id="lvalt" style="color:var(--ink)">—</b> (kg × valor do kg)</div>':''}
   <div class="k" style="margin-top:14px">Peças cortadas · contagem real</div><div id="lreal"><button class="btn sec" style="margin:4px 0 0" onclick="montaReal()">Contar por cor e tamanho</button></div>
-  <p class="mut" style="font-size:12px">Se não lançar a contagem, a planilha calcula pelas folhas × encaixe. Metros e custo ela calcula sozinha.</p>
+  <p class="mut" style="font-size:12px">Se não lançar a contagem, a planilha calcula pelas folhas × encaixes (risco + retalho).</p>
   <button class="btn" onclick="sLote()">Salvar lote</button>`);
 }
 function sLote(){
-  const enc={},rolos={},folhas={};
-  ['Malta R1','Malta R3','Mulc R1','Mulc R3','Ret R1','Ret R3'].forEach(e=>{const v=num(val('le_'+e.replace(' ','_')));if(v)enc[e]=v});
+  const enc=ltEnc('lm'),rolos={},folhas={};
   CORES.forEach(c=>{rolos[c]=num(val('lr_'+c));folhas[c]=num(val('lf_'+c))});
-  if(!Object.keys(enc).length)return toast('Informe o encaixe no risco');
+  if(!Object.keys(enc).length)return toast('Informe o modelo, o tamanho e os encaixes');
   if(!Object.values(rolos).some(Boolean))return toast('Informe os rolos');
-  const P={lote:val('llote').trim(),data:val('ldata'),risco:num(val('lrisco')),encaixe:enc,rolos,folhas,kg:num(val('lkg')),valorTecido:$('#lval')?num(val('lval')):0};
+  const kg=num(val('lkg')),pkg=$('#lpkg')?num(val('lpkg')):0;if(pkg)try{localStorage.setItem('prd_pkg',val('lpkg'))}catch(e){}
+  const P={lote:val('llote').trim(),data:val('ldata'),risco:num(val('lrisco')),encaixe:enc,rolos,folhas,kg,valorTecido:kg&&pkg?Math.round(kg*pkg*100)/100:0};
+  if($('#lret').checked){const re=ltEnc('lr'),rf={};CORES.forEach(c=>rf[c]=num(val('lrf_'+c)));if(!Object.keys(re).length)return toast('Informe o modelo e os encaixes do retalho');if(!Object.values(rf).some(Boolean))return toast('Informe as folhas do retalho');P.retalho={metragem:num(val('lrmet')),encaixe:re,folhas:rf}}
   P.real=leReal();P.descanso=[...document.querySelectorAll('.ldesc:checked')].map(i=>+i.value);
   const EF=P.descanso.map(n=>enfDeDesc((D.descanso||[]).find(y=>y.linha===n))).filter(Boolean),RT=EF.flatMap(e=>e.rolos||[]);
   if(RT.length&&!P.valorTecido&&D.user.dono)P.valorTecido=Math.round(RT.reduce((s,r)=>s+r.kg*r.precoKg,0)*100)/100;
