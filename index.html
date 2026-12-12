@@ -230,7 +230,7 @@ main{padding-bottom:96px}
 .btn{border-radius:14px!important;transition:transform .12s ease,filter .12s ease}.btn:active{transform:scale(.97);filter:brightness(1.08)}
 .pill{border-radius:999px!important}
 .lg-greet{font:800 30px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.8px;margin:6px 2px 2px;color:var(--ink)}
-.lg-greet span{color:var(--gold)}.lg-sub{color:var(--mut);font-size:13px;margin:0 2px 14px}
+.lg-greet span{color:var(--gold)}.lg-sub{color:var(--mut);font-size:15.5px;font-weight:500;margin:2px 2px 16px}
 nav{isolation:isolate}
 .lg-pill{position:absolute;left:0;top:5px;height:46px;width:60px;border-radius:15px;background:linear-gradient(180deg,#2c2519,#211c14);border:1px solid #4a3d28;z-index:-1;transition:transform .38s cubic-bezier(.2,.9,.25,1),width .38s cubic-bezier(.2,.9,.25,1);will-change:transform}
 nav button.on{color:var(--gold)!important}
@@ -637,7 +637,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v48',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v49',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
@@ -993,9 +993,11 @@ function sReal(lote){const R=leReal();if(!R.length)return toast('Informe as peç
 function marcaDesc(){const R={};CORES.forEach(c=>R[c]=0);document.querySelectorAll('.ldesc:checked').forEach(i=>{const x=(D.descanso||[]).find(y=>y.linha===+i.value);if(x)CORES.forEach(c=>R[c]+=+x.rolos[c]||0)});CORES.forEach(c=>{$('#lr_'+c).value=R[c]||''})}
 /* nome do lote para mostrar: modelo + número (ex.: Mulc P34). O código interno continua Log-P34. */
 function LN(c){c=String(c||'');const m=/^(?:LOG-?)?P(\d+)$/i.exec(c);if(!m)return c;const l=(D&&D.producao&&D.producao.lotes||[]).find(x=>x.lote===c);
-  let mods=l?[...new Set(Object.keys(l.encaixe||{}).filter(k=>+l.encaixe[k]).map(k=>k.split(' ')[0]))]:[];
-  if(!mods.length){const h=((PAPP().hist)||[]).find(x=>x.p===c);if(h&&h.modelo)mods=[h.modelo]}
-  return mods.length?mods.join('/')+' P'+m[1]:c}
+  let mod=l?modPrinc(l.encaixe):'';
+  if(!mod){const h=((PAPP().hist)||[]).find(x=>x.p===c);if(h&&h.modelo)mod=h.modelo}
+  return mod?mod+'-P'+m[1]:c}
+/* modelo principal do risco: o que tem mais encaixes (os outros só aproveitam o risco) */
+function modPrinc(enc){const t={};Object.entries(enc||{}).forEach(([k,n])=>{const m=k.split(' ')[0];t[m]=(t[m]||0)+(+n||0)});let b='',v=0;Object.entries(t).forEach(([m,n])=>{if(n>v){v=n;b=m}});return b}
 function proxLote(){const cs=D.producao.lotes.map(l=>l.lote).concat(Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>PAPP()[k].cod||''));const ns=cs.map(c=>+(/^(?:LOG-?)?P(\d+)$/i.exec(c)||[0,0])[1]);return 'Log-P'+((Math.max(0,...ns))+1)}
 /* novo lote: o risco é montado por modelo + tamanho + encaixes (pode ter mais de um modelo), com retalho opcional */
 const LT_MOD=['Malta','Mulc','Ret'],LT_TAM=[['R1','P/M'],['R3','G']];
@@ -1026,7 +1028,7 @@ function fLote(ped){LT_PED='';
   <button class="btn" onclick="sLote()">Salvar lote</button>`);
   if(ped)lotePrefill(ped)}
 /* pedido de corte: tudo menos folhas e peças; os rolos ficam reservados até o corte ficar pronto */
-const ltNome=(cod,enc)=>{const ms=[...new Set(Object.keys(enc||{}).map(k=>k.split(' ')[0]))];return (ms.length?ms.map(m=>MODN[m]||m).join(' + ')+' ':'')+String(cod||'').replace(/^Log-?/i,'')};
+const ltNome=(cod,enc)=>{const m=modPrinc(enc);return (m?m+'-':'')+String(cod||'').replace(/^Log-?/i,'')};
 function lotePrefill(id){const e=enfestos().find(x=>x.id===id);if(!e)return;LT_PED=id;
   $('#modal h2').textContent='Corte pronto · '+ltNome(e.cod,e.encaixe);$('#llote').value=e.cod||$('#llote').value;if(e.data)$('#ldata').value=hoje();if(e.risco)$('#lrisco').value=String(e.risco).replace('.',',');
   const fill=(pre,box,enc)=>{const L=Object.entries(enc||{});if(!L.length)return;$('#'+box).innerHTML=L.map(()=>ltLinha(pre)).join('');const rows=[...$('#'+box).querySelectorAll('.ltl')];L.forEach(([k,n],i)=>{const [m,t]=k.split(' ');rows[i].querySelector('.'+pre+'m').value=m;rows[i].querySelector('.'+pre+'t').value=t;rows[i].querySelector('.'+pre+'e').value=n})};
