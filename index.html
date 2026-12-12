@@ -634,7 +634,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v31',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v32',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
@@ -1102,7 +1102,7 @@ function ofLinhas(){const dono=D.user.dono;return ofNomes().map(n=>({n,r:ofResum
   `<button class="todo" onclick="OFN='${esc(n)}';ir('oficina')"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${n0(r.falta)} peças com ela · ${n0(r.semPc)} entregues na semana</small></span>${dono?`<span style="text-align:right;font-weight:800">${brl(r.semVal)}<div class="mut" style="font-size:11px;font-weight:400">semana</div></span>`:''}<span class="ar">›</span></button>`).join('')}
 let OFN='';
 function vOficina(){const nome=OFN,dono=D.user.dono;if(!nome)return vOficinas();const r=ofResumo(nome),R=ETP().real||{};
-  let h=`<div class="hero"><div class="hl">${esc(nome)}</div><div class="num">${n0(r.falta)}</div><div class="sub">peças com ela para entregar${dono?` · a pagar nesta semana ${brl(r.semVal)}`:''}</div></div>`;
+  let h=`<div class="hero"><div class="hl">${esc(nome)}</div><div class="num">${n0(r.falta)}</div><div class="sub">peças da Logari com ela${thHero(nome)}${dono?` · Logari a pagar nesta semana ${brl(r.semVal)}`:''}</div></div>`;
   h+=`<div class="sec-t"><span>O que ela tem para entregar</span></div>`;
   if(!r.lotes.length)h+='<div class="card"><p class="mut" style="margin:0">Nenhum lote aberto enviado para ela.</p></div>';
   r.lotes.forEach(x=>{const l=x.l;let cores='';
@@ -1117,8 +1117,36 @@ function vOficina(){const nome=OFN,dono=D.user.dono;if(!nome)return vOficinas();
       const st=s===r.sem?'<span style="color:var(--warn)">paga no sábado</span>':o?(o.pago?'<span style="color:var(--ok)">pago ✓</span>':`<span style="color:#f07a55">a pagar ${brl(o.apagar)}</span>`):'<span class="mut">sem fechamento</span>';
       h+=`<tr><td style="text-align:left">${dbr(s)} a ${dbr(addDias(s,5))}</td><td>${n0(by[s].pc)}</td><td>${brl(by[s].v)}</td><td style="font-size:12px">${st}</td></tr>`});
     h+=`</table><div class="mut" style="font-size:11.5px;margin-top:6px">Valor = peças boas × preço da costura. Vales ficam no fechamento da semana.</div></div>`}
+  h+=thBloco(nome);
   h+=`<div class="sec-t"><span>O que ela entregou</span></div><div class="card"><table>${r.E.slice(0,15).map(e=>`<tr><td style="text-align:left">${dbr(e.data)} · ${esc(e.modelo.charAt(0)+e.modelo.slice(1).toLowerCase())} ${tamCurto(e.tam)} <span class="dot" style="background:${COR_HEX[e.cor]||'#888'}"></span> ${esc(e.cor)} <span class="mut" style="font-size:11px">${esc(e._lote||e.lote||'')}</span></td><td>${n0(e.boas)}${e.defeito?` <span style="color:var(--bad)">+${e.defeito}d</span>`:''}</td>${dono?`<td>${brl(e.valor||0)}</td>`:''}</tr>`).join('')||'<tr><td class="mut">Nenhuma entrega.</td></tr>'}</table></div>`;
   return h}
+
+/* ===== Produção da Thaty no bloco da oficina (Manuel paga a costura) ===== */
+const PT_API='https://script.google.com/macros/s/AKfycbwrhYfCqIEP1yZ51kV1y3GWsMO9fbbWRCta7S-y-e-cfkTrMXH2B5S3I2TGyL_D4_37/exec';
+let TH={d:null,load:false,err:''};
+function thPin(){try{return localStorage.getItem('pt_pin')||localStorage.getItem('lg_pt_pin')||''}catch(e){return ''}}
+async function thCarrega(force){const pin=thPin();if(!pin||TH.load||(TH.d&&!force))return;TH.load=true;TH.err='';
+  try{const j=await fetch(PT_API,{method:'POST',body:JSON.stringify({action:'getAll',pin}),redirect:'follow'}).then(r=>r.json());if(j&&j.ok)TH.d=j.data;else TH.err=(j&&j.error)||'PIN não aceito'}catch(e){TH.err='sem conexão'}
+  TH.load=false;if(TAB==='oficina'||TAB==='oficinas')render()}
+async function thLigar(){const v=await pedeValor('PIN do app Produção Thaty (o mesmo que você usa lá)','');if(!v)return;try{localStorage.setItem('lg_pt_pin',String(v).trim())}catch(e){}TH.d=null;thCarrega(true)}
+const thNomeOf=s=>String(s||'').split(/\s*-\s*/)[0].trim().toLowerCase();
+function thResumo(nome){if(!TH.d)return null;const n=nome.trim().toLowerCase(),P={};(TH.d.produtos||[]).forEach(p=>P[p.id]=p.nome||'');
+  const it=[],ent=[];(TH.d.ops||[]).forEach(op=>(op.costuras||[]).forEach(c=>{if(thNomeOf(c.local)!==n)return;
+    const env=+c.qtd||0,vol=(c.entregas||[]).reduce((s,e)=>s+(+e.qtd||0),0),un=+c.custoUn||0,pago=(c.pagamentos||[]).reduce((s,p)=>s+(+p.valor||0),0),dev=vol*un;
+    const cod='P'+(op.num||'?'),prod=(P[op.produtoId]||'').replace(/\s*-.*$/,'');
+    it.push({cod,prod,env,vol,falta:op.concluida?0:Math.max(0,env-vol),un,dev,pago,ab:op.concluida?0:Math.max(0,Math.round((dev-pago)*100)/100)});
+    (c.entregas||[]).forEach(e=>ent.push({data:e.data,qtd:+e.qtd||0,cod,prod,valor:(+e.qtd||0)*un}))}));
+  ent.sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  return{it,ent,falta:it.reduce((s,x)=>s+x.falta,0),ab:it.reduce((s,x)=>s+x.ab,0)}}
+function thBloco(nome){const dono=D.user.dono;
+  if(!thPin())return `<div class="sec-t"><span>Produção da Thaty</span></div><div class="card"><p class="mut" style="margin:0 0 8px">Para ver o que esta oficina faz para a Thaty, ligue com o app Produção Thaty uma vez neste celular.</p><button class="btn sec" style="margin:0" onclick="thLigar()">Ligar com o app da Thaty</button></div>`;
+  if(!TH.d){thCarrega();return `<div class="sec-t"><span>Produção da Thaty</span></div><div class="card"><p class="mut" style="margin:0">${TH.err?'Não consegui ler o app da Thaty ('+esc(TH.err)+'). <a style="color:var(--acc)" onclick="thLigar()">Trocar PIN</a>':'Buscando no app da Thaty…'}</p></div>`}
+  const r=thResumo(nome);if(!r||!r.it.length)return `<div class="sec-t"><span>Produção da Thaty</span></div><div class="card"><p class="mut" style="margin:0">Nenhuma costura da Thaty com ${esc(nome)}.</p></div>`;
+  let h=`<div class="sec-t"><span>Produção da Thaty</span>${dono&&r.ab>0.005?`<span style="color:#f07a55;font-weight:800">${brl(r.ab)} a pagar</span>`:''}</div><div class="card"><table><tr><th style="text-align:left">Pedido</th><th>Enviado</th><th>Voltou</th><th>Falta</th>${dono?'<th>A pagar</th>':''}</tr>`;
+  r.it.slice().reverse().forEach(x=>{h+=`<tr><td style="text-align:left"><b>${esc(x.cod)}</b> <span class="mut" style="font-size:11px">${esc(x.prod)}</span></td><td>${n0(x.env)}</td><td>${n0(x.vol)}</td><td style="${x.falta?'color:var(--warn);font-weight:700':''}">${n0(x.falta)}</td>${dono?`<td style="${x.ab>0.005?'color:#f07a55;font-weight:700':x.dev>0?'color:var(--ok)':''}">${x.ab>0.005?brl(x.ab):x.dev>0?'pago ✓':'—'}</td>`:''}</tr>`});
+  h+=`</table>${dono?`<div class="mut" style="font-size:11.5px;margin-top:6px">A pagar = peças que voltaram × preço da costura − pagamentos lançados. Pedido concluído no app da Thaty conta como oficina paga.</div>`:''}</div>`;
+  return h}
+function thHero(nome){const r=TH.d&&thResumo(nome);return r&&r.it.length&&r.falta?' · <b>+'+n0(r.falta)+' da Thaty</b>':''}
 
 /* ================= PRODUÇÃO LOGARI: prazo, custos e financeiro ================= */
 const PAPP=()=>D.prodapp||(D.prodapp={});
