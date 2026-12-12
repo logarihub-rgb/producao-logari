@@ -224,6 +224,9 @@ main{padding-bottom:96px}
 .hero .num,.hero .big{font-family:Inter,system-ui,sans-serif!important;font-weight:800!important;letter-spacing:-1.5px;font-size:52px!important;line-height:1.05!important;color:#120f0a!important}
 .hero .gauge{background:#00000026!important}.hero .gauge i{background:#120f0a!important}
 .hero .cov b{color:#120f0a!important}
+.hero.sm{padding:13px 16px!important;border-radius:18px!important;margin-bottom:12px!important}.hero.sm .num{font-size:32px!important;margin:3px 0 1px!important}.hero.sm .sub{font-size:12px}
+.qa2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 10px}.qa2 button{border:0;border-radius:16px;padding:16px 8px;font:800 15px Inter,system-ui,sans-serif;color:#15120e;background:radial-gradient(130% 120% at 0% 0%,var(--gold-2) 0%,var(--gold) 45%,var(--gold-3) 100%);box-shadow:0 14px 30px -16px #c9a24d90}.qa2 button i{display:block;font-style:normal;font-size:24px;margin-bottom:4px}.qa2 button:active{transform:scale(.97)}
+.btn-serv{width:100%;margin:0 0 14px;background:var(--card);border:1px solid var(--lg-borda,var(--line));border-radius:12px;padding:11px;color:var(--ink);font:600 14px inherit}
 .btn{border-radius:14px!important;transition:transform .12s ease,filter .12s ease}.btn:active{transform:scale(.97);filter:brightness(1.08)}
 .pill{border-radius:999px!important}
 .lg-greet{font:800 30px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.8px;margin:6px 2px 2px;color:var(--ink)}
@@ -634,7 +637,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v41',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v42',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
@@ -908,7 +911,7 @@ let PX={};
 function vProducao(){
   const P=D.producao,dono=D.user.dono;
   const lab=P.lotes.filter(l=>+l.falta>0),nof=lab.reduce((s,l)=>s+(+l.falta||0),0);
-  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${lab.length} lote${lab.length!==1?'s':''} em andamento</div><div class="hero"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
+  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${lab.length} lote${lab.length!==1?'s':''} em andamento</div><div class="hero sm"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
 
   P.lotes.slice().reverse().forEach(l=>{
     const ch=l.totalCortadas?Math.max(0,l.totalCortadas-l.falta):0,pct=l.totalCortadas?ch/l.totalCortadas*100:0;
@@ -1184,15 +1187,20 @@ async function tecLogari(){let pin=null;try{pin=localStorage.getItem('tec_pin')}
   try{localStorage.setItem('tec_pin',pin)}catch(e){}
   const d=j.data,lista=[...(d.vendas||[]),...((d.inv&&d.inv.retiradas)||[])];
   const lg=lista.filter(v=>/^\s*logari\s*$/i.test(v.cliente||''));
+  {const P=d.padrao||{},kr=+P.kgRolo||19.3,ck=+P.custoKg||28.5,ret=((d.inv&&d.inv.retiradas)||[]).filter(v=>/^\s*logari\s*$/i.test(v.cliente||''));
+   const vs=(d.vendas||[]).filter(v=>/^\s*logari\s*$/i.test(v.cliente||'')&&(+v.qtdEntregue||0)>0&&!ret.some(o=>o.data===(v.dataEntrega||v.data)));
+   TECP.ret=[...ret.map(v=>({data:v.data,rolos:+v.qtdEntregue||0,kg:+v.kgEntregue||0})),...vs.map(v=>({data:v.dataEntrega||v.data,rolos:+v.qtdEntregue||0,kg:+v.kgEntregue||0}))];TECP.kgRolo=kr;TECP.custoKg=ck}
   /* retirada lançada só com a quantidade por cor (sem pesar cada rolo): vira rolos sem peso, se não houver outro lançamento do mesmo dia com os rolos */
   lg.forEach(v=>{if((v.rolos||[]).length||!v.entregue)return;if(lg.some(o=>o!==v&&o.data===v.data&&(o.rolos||[]).length))return;
     const n=Object.values(v.entregue).reduce((t,q)=>t+(+q||0),0),kg=n?(+v.kgEntregue||0)/n:0;v.rolos=[];Object.entries(v.entregue).forEach(([c,q])=>{for(let i=0;i<(+q||0);i++)v.rolos.push({cor:c,kg})})});
   return lg.filter(v=>(v.rolos||[]).length).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))}
 const TECP={lista:null,err:'',t:0};
-try{const c=JSON.parse(localStorage.getItem('prd_tecpool')||'null');if(c){TECP.lista=c.lista;TECP.t=c.t}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('prd_tecpool')||'null');if(c){TECP.lista=c.lista;TECP.t=c.t;TECP.ret=c.ret;TECP.kgRolo=c.kgRolo;TECP.custoKg=c.custoKg}}catch(e){}
 async function tecPool(force){if(!force&&TECP.lista&&Date.now()-TECP.t<120000)return TECP.lista;
-  try{TECP.lista=await tecLogari();TECP.err='';TECP.t=Date.now();try{localStorage.setItem('prd_tecpool',JSON.stringify({lista:TECP.lista,t:TECP.t}))}catch(e){}}catch(e){TECP.err=e.message}
-  if(TAB==='tecido'||TAB==='descanso'||TAB==='planejar')render();return TECP.lista||[]}
+  try{TECP.lista=await tecLogari();TECP.err='';TECP.t=Date.now();try{localStorage.setItem('prd_tecpool',JSON.stringify({lista:TECP.lista,t:TECP.t,ret:TECP.ret,kgRolo:TECP.kgRolo,custoKg:TECP.custoKg}))}catch(e){}}catch(e){TECP.err=e.message}
+  if(TAB==='tecido'||TAB==='descanso'||TAB==='planejar'||TAB==='financeiro')render();return TECP.lista||[]}
+const MESN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function tecRet(){if(!TECP.ret)return null;const m=new Date().toISOString().slice(0,7),L=TECP.ret.filter(r=>String(r.data||'').slice(0,7)===m),kr=TECP.kgRolo||19.3,ck=TECP.custoKg||28.5;let val=0,rol=0,est=false;L.forEach(r=>{rol+=r.rolos;const kg=r.kg||(est=true,r.rolos*kr);val+=kg*ck});return {val:Math.round(val*100)/100,rolos:rol,est,kgRolo:kr,mes:MESN[+m.slice(5,7)-1]}}
 const corPeca=c=>{const x=String(c||'').trim().toLowerCase();if(/marinho|azul/.test(x))return 'Azul';if(/preto/.test(x))return 'Preto';if(/marrom/.test(x))return 'Marrom';if(/branco/.test(x))return 'Branco';return ''};
 function enfestos(){return Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>Object.assign({id:k,rolos:[]},PAPP()[k]))}
 function tecRolos(semSandel){const u=rolosTecUsados();enfestos().forEach(e=>{if(!e.lote&&!e.cancel)(e.rolos||[]).forEach(r=>{if(!u[r.k])u[r.k]='enfesto '+(MODN[e.modelo]||e.modelo)})});
@@ -1374,14 +1382,14 @@ async function sobeArq(file){if(!file)return;if(file.size>15*1024*1024)return to
 /* financeiro por sessões */
 function vFinanceiro(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';
   const C=corteResumo(),S=servResumo(),cos=pagAberto(),tot=C.aberto+S.aberto+cos;
-  const tec=D.producao.lotes.reduce((s,l)=>s+custoL(l).tecido,0);
+  if(!TECP.ret&&!TECP.err&&!TECP._ld){let p=null;try{p=localStorage.getItem('tec_pin')}catch(e){}if(p){TECP._ld=1;tecPool(true).finally(()=>TECP._ld=0)}}
   const sec=(ic,nome,v,sub,go,cor)=>`<button class="todo" onclick="${go}"><span class="ic" style="background:var(--soft);color:var(--acc)">${ic}</span><span class="tx"><b>${nome}</b><small>${sub}</small></span><span style="text-align:right;font-weight:800;color:${cor||'var(--ink)'}">${brl(v)}</span><span class="ar">›</span></button>`;
-  let h=`<div class="hero"><div class="hl">Valor em aberto</div><div class="num">${brl(tot)}</div><div class="sub">O que falta pagar para cortador, oficinas e serviços</div></div>`;
-  h+=sec('🧵','Tecido',tec,'Gasto nos lotes lançados',"ir('custos')");
+  let h=`<div class="qa2"><button onclick="fPagCorte()"><i>✂️</i>Pagar corte</button><button onclick="ir('pagamento')"><i>🪡</i>Pagar oficina</button></div><button class="btn-serv" onclick="fServico()">🚚 Lançar serviço</button>`;
+  h+=`<div class="card" style="margin-bottom:10px;padding:12px 14px"><div class="row sp" style="align-items:center"><span><span class="k" style="margin:0">Valor em aberto</span><br><small class="mut">cortador, oficinas e serviços</small></span><b style="font-size:22px;color:${tot>0.005?'var(--bad)':'var(--ok)'}">${brl(tot)}</b></div></div>`;
+  const TR=tecRet();h+=sec('🧵','Tecido',TR?TR.val:0,TR?`${n0(TR.rolos)} rolo${TR.rolos===1?'':'s'} retirados em ${TR.mes} · já pago${TR.est?' · peso estimado '+String(TR.kgRolo).replace('.',',')+' kg/rolo':''}`:(TECP.err?'Não deu para ler o app Tecido':'Buscando retiradas da LOGARI no app Tecido…'),"ir('tecido')",'var(--ink)');
   h+=sec('✂️','Corte',C.aberto,`em aberto · devido ${brl(C.devido)} · pago ${brl(C.pago)}`,"ir('corte')",C.aberto>0.005?'var(--bad)':'var(--ok)');
   h+=sec('🪡','Costura',cos,'em aberto nas semanas da oficina',"ir('pagamento')",cos>0.005?'var(--bad)':'var(--ok)');
   h+=sec('🚚','Serviços e insumos',S.aberto,`em aberto · frete, risco, modelagem… (total ${brl(S.tot)})`,"ir('servicos')",S.aberto>0.005?'var(--bad)':'var(--ok)');
-  h+=`<div class="qa" style="margin-top:12px"><button onclick="fPagCorte()"><i>✂️</i>Pagar corte</button><button onclick="ir('pagamento')"><i>🪡</i>Pagar oficina</button><button onclick="fServico()"><i>🚚</i>Lançar serviço</button></div>`;
   h+=`<div class="sec-t"><span>Custo por peça dos últimos lotes</span><button onclick="ir('custos')">ver todos</button></div><div class="card">${tabCustos(D.producao.lotes.slice(-5))}</div>`;
   return h}
 function tabCustos(L){if(!L.length)return '<p class="mut" style="margin:0">Nenhum lote.</p>';
@@ -1394,7 +1402,7 @@ function vConfigP(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';cons
 // ---------- MAIS ----------
 function vMais(){
   const dono=D.user.dono,nd=(D.descanso||[]).filter(x=>x.sit==='Descansando').length;
-  return lgMaisView([[['⏳','Descansando',"ir('descanso')",nd||''],['📄','Plano de produção','planoPDF()'],['✂️','Planejar corte',"ir('planejar')"],['🧪','Simular produção',"ir('simular')"],['🏭','Oficinas',"ir('oficinas')"]],
+  return lgMaisView([[['📄','Plano de produção','planoPDF()'],['✂️','Planejar corte',"ir('planejar')"],['🧪','Simular produção',"ir('simular')"],['🏭','Oficinas',"ir('oficinas')"]],
     [dono&&['🧵','Tecido da LOGARI',"ir('tecido')"],dono&&['📊','Custo por lote',"ir('custos')"]],
     [['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"],dono&&['🕘','Registro (quem fez o quê)',"ir('historico')"],['📦','App Estoque ↗',"location.href='../estoque/'"]],
     [['⚙️','Configurações',"ir('config')"]]]);
@@ -1407,7 +1415,7 @@ function vInicioP(){
   const nd=(D.descanso||[]).filter(x=>x.sit==='Descansando').length;
   const sec=(ic,nome,v,sub,go)=>`<button class="todo" onclick="${go}"><span class="ic" style="background:var(--soft);color:var(--acc)">${ic}</span><span class="tx"><b>${nome}</b><small>${sub}</small></span><span style="text-align:right;font-weight:800">${v}</span><span class="ar">›</span></button>`;
   const ofB='<div class="sec-t"><span>Oficinas</span></div>'+ofLinhas()+(dono?'<button class="btn sec" style="margin:8px 0 14px" onclick="fOficinaNova()">+ Adicionar oficina</button>':'<div style="height:10px"></div>');
-  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${lab.length} lote${lab.length!==1?'s':''} em andamento</div>${ofB}<div class="hero"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
+  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${lab.length} lote${lab.length!==1?'s':''} em andamento</div>${ofB}<div class="hero sm"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
   h+=sec('✂️','Lotes em andamento',n0(lab.length),'Toque para ver a trilha de cada lote',"ir('producao')");
   h+=sec('🚚','Entregas dos últimos 7 dias',n0(b7),f7?n0(f7)+' com defeito':'peças boas que chegaram',"ir('entregas')");
   h+=sec('⏳','Rolos descansando',n0(nd),'Antes de ir para o corte',"ir('descanso')");
