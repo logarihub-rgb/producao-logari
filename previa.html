@@ -1402,6 +1402,7 @@ function sPrazo(lote){const v=val('pzd');if(!v)return toast('Escolha a data');pr
 
 /* custos de um lote */
 function pecasL(l){return l.totalCortadas||0}
+const CUSTO_FIXO={etiqueta:0.03,embalagem:0.12,frete:0.15};
 function custoL(l){const x=LP(l.lote),pc=pecasL(l),un=x.corteUn!=null&&x.corteUn!==''?+x.corteUn:CFGP().corteUn;
   let tecido=x.tecido!=null&&x.tecido!==''?+x.tecido:(l.valorTecido||0),tecEst=0;
   const nR=CORES.reduce((s,c)=>s+(+(l.rolos||{})[c]||0),0);
@@ -1410,13 +1411,14 @@ function custoL(l){const x=LP(l.lote),pc=pecasL(l),un=x.corteUn!=null&&x.corteUn
   const E=(D.entregas.itens||[]).filter(e=>e.lote===l.lote),costura=E.reduce((s,e)=>s+(e.valor||0),0),boas=E.reduce((s,e)=>s+(e.boas||0),0);
   const serv=servicos().filter(v=>v.lote===l.lote).reduce((s,v)=>s+(+v.valor||0),0);
   let cosUn=boas&&costura?costura/boas:0,cosEst=0;if(!cosUn){const m=modPrinc(l.encaixe),T=(D.entregas.itens||[]).filter(e=>e.modelo===m&&+e.boas>0&&+e.valor>0),b=T.reduce((s,e)=>s+(+e.boas),0);if(b){cosUn=T.reduce((s,e)=>s+(+e.valor),0)/b;cosEst=1}}
-  const tot=tecido+corte+(cosEst?cosUn*pc:costura)+serv,base=pc;
-  return{pc,un,tecido,tecEst,corte,costura:cosEst?cosUn*pc:costura,cosEst,serv,tot,boas,base,cosUn,porPeca:pc?(tecido+corte+serv)/pc+cosUn:0}}
+  const fx=CUSTO_FIXO,fixoUn=fx.etiqueta+fx.embalagem+fx.frete,fixo=fixoUn*pc;
+  const tot=tecido+corte+(cosEst?cosUn*pc:costura)+serv+fixo,base=pc;
+  return{pc,un,tecido,tecEst,corte,costura:cosEst?cosUn*pc:costura,cosEst,serv,fixo,fixoUn,tot,boas,base,cosUn,porPeca:pc?(tecido+corte+serv)/pc+cosUn+fixoUn:0}}
 function custoLinha(l){const c=custoL(l);if(!c.tot)return '';return `<div class="row sp" style="font-size:13px;margin-top:2px"><span class="mut">Custo ${brl(c.tot)}</span><button class="lk" onclick="fCustoLote('${esc(l.lote)}')"><b>${brl(c.porPeca)}</b>/peça ›</button></div>`}
 function fCustoLote(lote){const l=D.producao.lotes.find(x=>x.lote===lote),c=custoL(l),x=LP(lote);
   const ln=(a,v,sub,un)=>`<tr><td>${a}${sub?`<div class="mut" style="font-size:11.5px">${sub}</div>`:''}</td><td>${brl(v)}</td><td class="mut">${un!=null?brl(un):c.pc?brl(v/c.pc):'—'}</td></tr>`;
   open_(`<h2>Custo do ${esc(LN(lote))}</h2><table><tr><th></th><th>Total</th><th>Por peça</th></tr>
-  ${ln('Tecido',c.tecido,c.tecEst?'estimado: '+c.tecEst+' rolos × 19 kg × R$ 28,50':'')}${ln('Corte',c.corte,n0(c.pc)+' pç × '+brl(c.un))}${ln('Costura',c.costura,c.cosEst?'estimado: '+n0(c.pc)+' pç × '+brl(c.cosUn):n0(c.boas)+' pç entregues',c.cosUn)}${ln('Serviços e insumos',c.serv)}
+  ${ln('Tecido',c.tecido,c.tecEst?'estimado: '+c.tecEst+' rolos × 19 kg × R$ 28,50':'')}${ln('Corte',c.corte,n0(c.pc)+' pç × '+brl(c.un))}${ln('Costura',c.costura,c.cosEst?'estimado: '+n0(c.pc)+' pç × '+brl(c.cosUn):n0(c.boas)+' pç entregues',c.cosUn)}${ln('Serviços e insumos',c.serv)}${ln('Etiqueta, embalagem e frete',c.fixo,'fixo por peça: etiqueta R$ 0,03 · embalagem e acabamento R$ 0,12 · frete R$ 0,15',c.fixoUn)}
   <tr><td><b>Total</b></td><td><b>${brl(c.tot)}</b></td><td><b>${brl(c.porPeca)}</b></td></tr></table>
   <div class="mut" style="font-size:12px;margin-top:6px">Tecido, corte e serviços divididos pelas ${n0(c.pc)} peças cortadas; costura pelo valor por peça já entregue.${c.boas<c.pc?` O total sobe conforme a oficina entrega (faltam ${n0(c.pc-c.boas)}).`:''}</div>
   <div class="grid2" style="margin-top:6px"><div><label>Valor do tecido R$</label><input id="ctec" inputmode="decimal" value="${x.tecido!=null&&x.tecido!==''?x.tecido:(l.valorTecido||'')}"></div><div><label>Corte R$ por peça</label><input id="cun" inputmode="decimal" value="${String(c.un).replace('.',',')}"></div></div>
