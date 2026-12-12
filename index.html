@@ -634,7 +634,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v33',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>vInicioP(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v34',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const nt=NAVOF[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   if(!D.user.dono)$('#navfin').style.display='none';
@@ -1506,7 +1506,7 @@ let PAGX={};
 function vPagamento(){
   if(!D.user.dono||!D.pagamento)return '<p class="mut">Sem acesso.</p>';
   const ab=pagAberto(),H=hoje();
-  let h=`<div class="card"><div class="k">Em aberto (todas as semanas)</div><div class="big" style="color:${ab?'#f07a55':'var(--ok)'}">${brl(ab)}</div>${pagAdiant().map(a=>`<div class="mut" style="font-size:13px;margin-top:4px">💵 ${esc(a.of)} está <b style="color:var(--ok)">adiantado ${brl(a.v)}</b> (vale maior que a produção · ${esc(a.per)})</div>`).join('')}</div>`;
+  let h=`<div class="card"><div class="k">Em aberto (todas as semanas)</div><div class="big" style="color:${ab?'#f07a55':'var(--ok)'}">${brl(ab)}</div>${Object.entries(pagPorOf()).filter(([n,o])=>o.total||o.novo).map(([n,o])=>`<div style="font-size:13.5px;margin-top:6px"><b>${esc(n)}</b>: ${o.pagar?'pagar <b>'+brl(o.pagar)+'</b>':'nada a pagar'}${o.novo?` <span class="mut">· inclui ${n0(o.novoPc)} pç de ${o.dias.sort().map(dbr).join(', ')} (${brl(o.novo)}) que ainda não estão em fechamento</span>`:''}${o.total<0?` <span class="mut">· adiantado ${brl(-o.total)}</span>`:''}</div>`).join('')}</div>`;
   D.pagamento.forEach((b,i)=>{
     if(!b.periodo&&!(b.tot&&b.tot.totalpcs))return;
     const fim=fimSemana(b),fechada=/fechad/i.test(b.situacao),atual=b.inicio&&b.inicio<=H&&fim>=H;
@@ -1954,7 +1954,13 @@ function histHTML(){
   return h+`<button class="tog" style="width:100%" onclick="HX=false;render()">Esconder finalizados</button>`;
 }
 /* pagamento: vale maior que a produção vira "adiantado", não desconta do em aberto */
-function pagAberto(){return (D.pagamento||[]).reduce((s,b)=>s+(b.oficinas||[]).filter(o=>!o.pago).reduce((x,o)=>x+Math.max(0,o.apagar||0),0),0)}
+/* a pagar por oficina: fechamentos em aberto da planilha (com vales e adiantamentos) + entregas que ainda não entraram em nenhum fechamento */
+function pagPorOf(){const R={},of=n=>R[n]=R[n]||{bloco:0,novoPc:0,novo:0,dias:[]},ult={};
+  (D.pagamento||[]).forEach(b=>{(b.entregas||[]).forEach(e=>{if(e.oficina&&e.data&&(!ult[e.oficina]||e.data>ult[e.oficina]))ult[e.oficina]=e.data});
+    (b.oficinas||[]).filter(o=>!o.pago&&o.oficina).forEach(o=>{of(o.oficina).bloco+=+o.apagar||0})});
+  (D.entregas&&D.entregas.itens||[]).forEach(e=>{if(!e.oficina||e.pend||!ult[e.oficina]||e.data<=ult[e.oficina])return;const o=of(e.oficina);o.novoPc+=+e.boas||0;o.novo+=+e.valor||0;if(!o.dias.includes(e.data))o.dias.push(e.data)});
+  Object.values(R).forEach(o=>{o.total=Math.round((o.bloco+o.novo)*100)/100;o.pagar=Math.max(0,o.total)});return R}
+function pagAberto(){return Object.values(pagPorOf()).reduce((s,o)=>s+o.pagar,0)}
 function pagAdiant(){const L=[];(D.pagamento||[]).forEach(b=>(b.oficinas||[]).forEach(o=>{if(!o.pago&&(o.apagar||0)<0)L.push({of:o.oficina,v:-o.apagar,per:b.periodo})}));return L}
 
 /* ================= SIMULAR PRODUÇÃO ================= */
