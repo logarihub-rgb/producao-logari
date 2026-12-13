@@ -516,6 +516,12 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
 .pj-l{display:flex;gap:14px;font-size:12px;color:var(--mut)}.pj-l b{color:var(--ink,#eee)}
 .pj-a{margin-top:8px;font-size:13px;font-weight:600;color:#ffb199}.pj-a.ok{color:#8fbf7a}
 .card.hist{padding:10px 14px}
+
+.po{position:relative;border:1px solid var(--bad)!important;background:linear-gradient(180deg,#2a1412,#1a1815)!important;animation:poPulse 1.6s ease-in-out infinite}
+@keyframes poPulse{0%,100%{box-shadow:0 0 0 0 rgba(196,85,59,.55)}50%{box-shadow:0 0 0 7px rgba(196,85,59,0)}}
+.po .po-t{display:flex;align-items:center;gap:8px;font-weight:800;color:#f0b3a4;letter-spacing:.3px}
+.po table{width:100%;border-collapse:collapse;margin:8px 0 2px;font-size:14px}.po td{padding:5px 0;border-bottom:1px solid var(--line)}.po td:last-child{text-align:right;font-weight:800;color:var(--ink)}
+.po .btn{background:var(--bad);border-color:var(--bad);color:#fff;margin-top:10px}
 </style>
 </head>
 <body>
@@ -668,7 +674,7 @@ async function carregar(force){
   catch(e){if(/PIN/.test(e.message)){store('prd_pin');store(CK());location.reload();return}toast(D?'Sem conexão — mostrando dados salvos':e.message)}
   finally{CARR=false;sync(false);loading(false);processaFila()}
 }
-function setD(d,doCache){D=d;fifoLotes();if(!doCache){store(CK(),JSON.stringify(d));store('prd_t',String(Date.now()));setTimeout(sanVolta,1500)}$('#sub').textContent=d.user.nome+' · '+d.atualizado.slice(-5);render()}
+function setD(d,doCache){D=d;fifoLotes();if(!doCache){store(CK(),JSON.stringify(d));store('prd_t',String(Date.now()));setTimeout(sanVolta,1500)}$('#sub').textContent=d.user.nome+' · '+d.atualizado.slice(-5);render();setTimeout(()=>{try{poPopup()}catch(e){}},700)}
 // fila de lançamentos: salva na hora no celular e envia por trás
 function fila(){try{return JSON.parse(getStore('prd_fila')||'[]')}catch(e){return[]}}
 function setFila(f){store('prd_fila',f.length?JSON.stringify(f):undefined)}
@@ -684,7 +690,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v56',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v57',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
@@ -1610,6 +1616,16 @@ function rtCard(x){const dono=D.user.dono,t=(x.itens||[]).reduce((s,i)=>s+(+i.qt
 async function rtAprovar(id){const x=PAPP()[id];if(!x)return;if(!await pergunta('Aprovar esta retirada? As peças saem do estoque.','Aprovar'))return;
   acao('novoAjuste',{data:x.data,motivo:x.motivo,obs:(x.obs?x.obs+' · ':'')+'pedido por '+(x.por||'equipe'),itens:x.itens},()=>(x.itens||[]).forEach(i=>{const s=skuDe(i.modelo+'|'+i.tam,i.cor);if(s)s.estoque+=i.qtd}));prodSet(id,null,'Retirada aprovada')}
 async function rtRecusar(id){if(!await pergunta('Recusar esta retirada? Nada sai do estoque.','Recusar',true))return;prodSet(id,null,'Retirada recusada')}
+
+/* pedido urgente para a oficina: gravado todo dia pela rotina das 15h em PRODUÇÃO APP (id pedidoOficina) */
+const PO=()=>{const p=PAPP().pedidoOficina;return p&&p.status==='pendente'&&(p.itens||[]).length?p:null};
+function poTabela(p){return '<table>'+p.itens.map(i=>`<tr><td>${esc(i.nome||i.sku)}</td><td>${n0(i.pedir)}</td></tr>`).join('')+'</table>'}
+function poAviso(){const p=PO();if(!p||!D.user.dono)return '';const tot=p.itens.reduce((s,i)=>s+(+i.pedir||0),0);
+  return `<div class="card po"><div class="po-t">🚨 Pedido urgente para a oficina</div><div class="mut" style="font-size:12.5px;margin-top:3px">Faltam peças para os pedidos já vendidos · ${n0(tot)} peças · ${esc(p.quando||'')}</div>${poTabela(p)}${p.obs?`<div class="mut" style="font-size:12.5px;margin-top:6px">⚠️ ${esc(p.obs)}</div>`:''}<button class="btn" onclick="poEnviar()">Solicitar à oficina</button></div>`}
+function poPopup(){const p=PO();if(!p||!D.user.dono)return;const k='po_visto_'+(p.id||p.quando);if(getStore(k))return;store(k,'1');
+  open_(`<h2>🚨 Pedido urgente para a oficina</h2><p class="mut" style="margin:4px 0 0;font-size:14px">Estas peças faltam para fechar os pedidos já vendidos (com 10 de folga). A oficina já está produzindo, é só priorizar.</p><div class="card po" style="margin-top:12px;animation:none">${poTabela(p)}</div><button class="btn" style="background:var(--bad);border-color:var(--bad);color:#fff" onclick="poEnviar()">Solicitar à oficina</button>`)}
+async function poEnviar(){const p=PO();if(!p)return;window.open('https://wa.me/?text='+encodeURIComponent(p.msg||''),'_blank');close_();
+  setTimeout(async()=>{if(await pergunta('Mandou a mensagem para a oficina?','Sim, enviei'))prodSet('pedidoOficina',Object.assign({},p,{status:'enviado',enviadoEm:new Date().toISOString()}),'Pedido da oficina marcado como enviado')},1200)}
 const retAviso=()=>{const n=retPend().length;return n?`<div class="card alert warn" onclick="ir('${D.user.dono?'entregas':'estoque'}')"><div class="row sp"><b>${n} retirada${n>1?'s':''} ${D.user.dono?'para aprovar':'aguardando aprovação'}</b><span class="mut" style="font-size:12px">ver ›</span></div></div>`:''};
 
 /* ---------- PARTE DO ESTOQUE (quem recebe as peças) ---------- */
@@ -1648,7 +1664,7 @@ function vInicioP(){
   const sec=(ic,nome,v,sub,go)=>`<button class="todo" onclick="${go}"><span class="ic" style="background:var(--soft);color:var(--acc)">${ic}</span><span class="tx"><b>${nome}</b><small>${sub}</small></span><span style="text-align:right;font-weight:800">${v}</span><span class="ar">›</span></button>`;
   const ofB='<div class="sec-t" style="font-size:13px"><span>🪡 Oficinas</span><button onclick="ir(\'oficinas\')">ver todas ›</button></div>'+ofLinhas()+(dono?'<button class="btn sec" style="margin:8px 0 14px" onclick="fOficinaNova()">+ Adicionar oficina</button>':'<div style="height:10px"></div>');
   const EP=pedidosAbertos(),cpB=EP.length?'<div class="sec-t"><span>Cortes pedidos</span></div>'+cpHTML(EP)+'<div style="height:6px"></div>':'';
-  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${EP.length} pedido${EP.length===1?'':'s'} de corte · ${lab.length} em costura</div>${(()=>{const rp=recPend().length;return rp?`<div class="card alert warn" onclick="ir('receb')"><div class="row sp"><b>${rp} recebimento${rp>1?'s':''} para aprovar</b><span class="mut" style="font-size:12px">ver ›</span></div><div class="mut" style="font-size:13px;margin-top:2px">O estoque contou o que chegou da oficina. Confira a foto e aprove.</div></div>`:''})()}${retAviso()}<div class="hero sm"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
+  let h=lgSaudacao(D.user.nome)+`<div class="lg-sub">${EP.length} pedido${EP.length===1?'':'s'} de corte · ${lab.length} em costura</div>${(()=>{const rp=recPend().length;return rp?`<div class="card alert warn" onclick="ir('receb')"><div class="row sp"><b>${rp} recebimento${rp>1?'s':''} para aprovar</b><span class="mut" style="font-size:12px">ver ›</span></div><div class="mut" style="font-size:13px;margin-top:2px">O estoque contou o que chegou da oficina. Confira a foto e aprove.</div></div>`:''})()}${retAviso()}${poAviso()}<div class="hero sm"><div class="hl">Peças na oficina</div><div class="num">${n0(nof)}</div><div class="sub">${lab.length?'faltam chegar de '+lab.map(l=>esc(LN(l.lote))).join(', '):'Nenhum lote aberto'}</div></div>`;
   const kt=(ic,l,v,sub,go)=>`<button class="kt" onclick="${go}"><span class="i">${ic}</span><span class="l">${l}</span><span class="v">${v}</span><span class="s">${sub}</span></button>`;
   let ab=0;if(dono){try{ab=corteResumo().aberto+servResumo().aberto+pagAberto()}catch(e){}}
   const A=ativos(),z=A.filter(x=>stk(x.status)==='ZERADO').length,np=pedidosAbertos().length;
