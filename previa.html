@@ -523,9 +523,19 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
   <img class="lg-logo" src="icon-192.png?v=e2" alt="" width="92" height="92">
   <h1>Produção</h1>
   <p class="mut" style="margin:0;letter-spacing:3px;text-transform:uppercase;font-size:11px">Logari · Mooca</p><div class="rule"></div>
+  <div id="lgNS">
+  <p class="mut" style="margin:0 0 10px">Entre com seu nome e senha</p>
+  <input id="lnome" placeholder="Nome" autocomplete="username" autocapitalize="words" style="margin-bottom:8px;letter-spacing:normal">
+  <input id="lsenha" type="password" style="letter-spacing:normal" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()">
+  <button class="btn" onclick="entrar()">Entrar</button>
+  <button class="btn sec" style="font-size:13px" onclick="document.getElementById('lgNS').style.display='none';document.getElementById('lgPIN').style.display='block'">Entrar com PIN antigo</button>
+  </div>
+  <div id="lgPIN" style="display:none">
   <p class="mut" style="margin:0 0 10px">Digite seu PIN</p>
   <input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
-  <button class="btn" onclick="entrar()">Entrar</button>
+  <button class="btn" onclick="entrar(true)">Entrar</button>
+  <button class="btn sec" style="font-size:13px" onclick="document.getElementById('lgPIN').style.display='none';document.getElementById('lgNS').style.display='block'">Entrar com nome e senha</button>
+  </div>
   <p id="lerr" style="color:var(--bad)"></p>
 </div>
 <div id="app" style="display:none">
@@ -537,7 +547,7 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
     <button data-t="producao" class="sohdono" onclick="ir('producao')"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>Produção</button>
     <button data-t="entregas" class="sohdono" onclick="ir('entregas')"><svg viewBox="0 0 24 24"><path d="M14 4 4 14l6 6L20 10"/><circle cx="17" cy="7" r="1.6"/><path d="M4 20l3-3"/></svg>Oficinas</button>
     <button data-t="financeiro" id="navfin" onclick="ir('financeiro')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg>Financeiro</button>
-    <button data-t="receb" class="sohequipe" onclick="ir('receb')"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Receber</button>
+    <button data-t="receb" class="sohequipe" onclick="ir('receb')"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Entregas</button>
     <button data-t="mais" class="sohequipe" onclick="ir('mais')"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mais<span id="bdg"></span></button>
   </nav>
 </div>
@@ -638,8 +648,14 @@ function loading(on){let e=$('#ld');if(on&&!e){e=document.createElement('div');e
 async function call(action,p,quiet){if(!quiet)loading(true);try{const r=await fetch(API,{method:'POST',body:JSON.stringify({pin:PIN,action,p:p||{}})});const j=await r.json();if(!j||!j.ok)throw new Error(j?j.erro:'Erro');return j}catch(e){if(/Failed to fetch|NetworkError|Load failed|JSON/.test(e.message))throw new Error('Sem conexão. Tente de novo.');throw e}finally{if(!quiet)loading(false)}}
 function sync(on,t){const e=$('#sync');if(e){e.className='sync'+(on?' on':'');e.textContent=t||''}}
 const CK=()=>'prd_d_'+PIN;
-async function entrar(){
-  PIN=$('#pin').value.trim();if(!PIN)return;
+/* login por nome e senha (sessão de 30 dias neste celular) · o token vai no lugar do PIN */
+function aparelho_(){const u=navigator.userAgent||'';const so=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?(u.match(/Android[^;]*;\s*([^;)]+)/)||[])[1]||'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'Outro';const nav=/Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung':/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'';return (so+(nav?' · '+nav:'')+(matchMedia('(display-mode: standalone)').matches?' · app':'')).slice(0,100)}
+async function entrarNS(){const nome=$('#lnome').value.trim(),senha=$('#lsenha').value;if(!nome||!senha){$('#lerr').textContent='Informe nome e senha';return null}
+  loading(true);try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'acesso_entrar',p:{nome,senha,app:'producao',aparelho:aparelho_()}})});const j=await r.json();if(!j||!j.ok)throw new Error(j?j.erro:'Erro');$('#lsenha').value='';return j.token}
+  catch(e){$('#lerr').textContent=/Failed to fetch|NetworkError|Load failed/.test(e.message)?'Sem conexão. Tente de novo.':e.message;return null}finally{loading(false)}}
+async function entrar(porPin){
+  if(porPin===true){PIN=$('#pin').value.trim()}else{const t=await entrarNS();if(!t)return;PIN=t}
+  if(!PIN)return;
   const cache=getStore(CK());
   if(cache){try{store('prd_pin',PIN);abrir();setD(JSON.parse(cache),true);carregar();return}catch(e){}}
   try{await call('login');store('prd_pin',PIN);abrir();carregar()}catch(e){$('#lerr').textContent=e.message;if(/PIN/.test(e.message))store('prd_pin')}
@@ -668,9 +684,9 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v51',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v56',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
-const NAVOF={oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
+const NAVOF={seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   const dn=!!D.user.dono;$('#navfin').style.display=dn?'':'none';document.querySelectorAll('nav .sohdono').forEach(b=>b.style.display=dn?'':'none');document.querySelectorAll('nav .sohequipe').forEach(b=>b.style.display=dn?'none':'');{const hm=$('#hmais');if(hm){hm.style.display=dn?'':'none';hm.classList.toggle('on',TAB==='mais')}}
   let h='';try{h=VIEWS[TAB]()}catch(e){h='<p class="mut">Erro ao montar a tela: '+esc(e.message)+'</p>'}
@@ -684,7 +700,7 @@ function pergunta(msg,sim,perigo){return new Promise(res=>{const el=$('#cfm');
 function pedeValor(msg,ini){return new Promise(res=>{const el=$('#cfm');
   el.innerHTML=`<div class="sheet" id="cfmb"><div><h2>Valor</h2><p style="font-size:14px;margin:4px 0 10px">${esc(msg)}</p><input id="cfv" inputmode="decimal" value="${esc(ini==null?'':ini)}"><button class="btn" id="cfok">Salvar</button><button class="btn sec" id="cfno">Cancelar</button></div></div>`;
   const fim=v=>{el.innerHTML='';res(v)};$('#cfok').onclick=()=>fim($('#cfv').value);$('#cfno').onclick=()=>fim(null);$('#cfv').onkeydown=e=>{if(e.key==='Enter')fim($('#cfv').value)};setTimeout(()=>{const i=$('#cfv');if(i){i.focus();i.select()}},60)})}
-function sair(){pergunta('Sair deste celular?','Sair',true).then(ok=>{if(ok){store('prd_pin');store(CK());location.reload()}})}
+function sair(){pergunta('Sair deste celular?','Sair',true).then(async ok=>{if(ok){if(String(PIN).indexOf('t:')===0){try{await fetch(API,{method:'POST',body:JSON.stringify({action:'acesso_sair',pin:PIN})})}catch(e){}try{localStorage.setItem('lg_pins',JSON.stringify(lgPins().filter(x=>x!==PIN)))}catch(e){}}store('prd_pin');store(CK());location.reload()}})}
 function open_(h){$('#modal').innerHTML=`<div class="sheet" onclick="if(event.target===this)close_()"><div>${h}<button class="btn sec" onclick="close_()">Fechar</button></div></div>`}
 function close_(){$('#modal').innerHTML=''}
 const val=id=>$('#'+id).value;
@@ -750,7 +766,7 @@ let FMOD='Todos';
 function vEstoque(){
   const A=ativos(),nf=A.filter(ehFalta).length,mods=[...new Set(A.map(x=>x.modelo))],rp=recPend().length;
   const RT=retPend();
-  return (RT.length?(D.user.dono?retAviso():RT.map(rtCard).join('')):'')+`<div class="qa2" style="margin-bottom:10px"><button onclick="fReceb()"><i>📥</i>Receber da oficina</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirar peças</button></div>${D.user.dono?`<div class="qa" style="margin:0 0 12px;grid-template-columns:repeat(4,1fr)"><button onclick="ir('vendas')"><i>📈</i>Vendas</button><button onclick="ir('resumo')"><i>🗓</i>Resumo do mês</button><button onclick="ir('relatorio')"><i>📄</i>Relatório</button><button onclick="ir('etiquetas')"><i>🏷</i>Etiquetas</button></div>`:''}`+`<div class="row" style="gap:6px;margin-bottom:10px"><input class="sbox" style="margin:0;flex:1" placeholder="Buscar modelo, cor…" value="${esc(Q)}" oninput="buscaQ(this.value)"><button class="ib" aria-label="Ler etiqueta" onclick="lerQR(v=>{const x=skuPorQR(v);x?detSku(x.sku):toast('Etiqueta não reconhecida')})">📷</button><button class="ib" aria-label="Ajuste" onclick="fAjuste()">±</button></div>
+  return (RT.length?(D.user.dono?retAviso():RT.map(rtCard).join('')):'')+`<div class="qa2" style="margin-bottom:10px"><button onclick="fReceb()"><i>📥</i>Nova entrega</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirada</button></div>${D.user.dono?`<div class="qa" style="margin:0 0 12px;grid-template-columns:repeat(4,1fr)"><button onclick="ir('vendas')"><i>📈</i>Vendas</button><button onclick="ir('resumo')"><i>🗓</i>Resumo do mês</button><button onclick="ir('relatorio')"><i>📄</i>Relatório</button><button onclick="ir('etiquetas')"><i>🏷</i>Etiquetas</button></div>`:''}`+`<div class="row" style="gap:6px;margin-bottom:10px"><input class="sbox" style="margin:0;flex:1" placeholder="Buscar modelo, cor…" value="${esc(Q)}" oninput="buscaQ(this.value)"><button class="ib" aria-label="Ler etiqueta" onclick="lerQR(v=>{const x=skuPorQR(v);x?detSku(x.sku):toast('Etiqueta não reconhecida')})">📷</button><button class="ib" aria-label="Ajuste" onclick="fAjuste()">±</button></div>
   <div class="lgsum"><div><i class="ok">${LGI.caixa}</i><small>Prontas</small><b>${n0(soma(A,x=>x.estoque))}</b></div><div><i class="of">${LGI.tesoura}</i><small>Na oficina</small><b>${n0(soma(A,x=>x.producao))}</b></div><div><i class="${nf?'al':'ok'}">${LGI.alerta}</i><small>Faltando</small><b style="color:${nf?'#ff8a65':'var(--ok)'}">${nf}</b></div></div>
   ${D.user.dono?projCard():""}<div class="chips lgchips"><button class="${FS!=='FALTA'&&FMOD==='Todos'?'on':''}" onclick="FS='Todos';FMOD='Todos';render()">Tudo</button><button class="${FS==='FALTA'?'on':''}" onclick="FS=FS==='FALTA'?'Todos':'FALTA';render()"><span class="pt"></span>Faltando ${nf}</button>${mods.map(m=>`<button class="${FMOD===m?'on':''}" onclick="FMOD=FMOD==='${esc(m)}'?'Todos':'${esc(m)}';render()">${lgPeca(m,FMOD===m?'#1e1608':'#3a3226',20)}${esc(m)}</button>`).join('')}</div>
   <div id="elist">${listaEstoque()}</div>
@@ -1506,16 +1522,16 @@ function RECS(){return (D&&D.receb)||(D?(D.receb=[]):[])}
 function recPend(){return RECS().filter(r=>r.status==='pendente')}
 function recVolta(){return RECS().filter(r=>r.status==='recontar')}
 function fReceb(base){
-  RB={id:base?base.id:rid(),bl:[],foto:base?base.foto:'',papel:base?base.papel:'',up:0};
+  RB={id:base?base.id:rid(),lote:base?base.lote||'':'',bl:[],foto:base?base.foto:'',papel:base?base.papel:'',up:0};
   if(base)(base.linhas||[]).forEach(l=>{const k=l.modelo+'|'+l.tam;let b=RB.bl.find(x=>x.k===k);if(!b)RB.bl.push(b={k,c:{}});b.c[l.cor]={p:l.packs,a:l.avulsas,o:l.oficina==null?'':l.oficina}});
   if(!RB.bl.length)RB.bl.push({k:'',c:{}});
   const ab=D.producao.lotes.filter(l=>+l.falta>0).map(l=>l.lote),lotes=[...new Set(ab.concat(base&&base.lote?[base.lote]:[]))];
   const ul=ab.length===1?ab[0]:'';
-  open_(`<h2>Receber da oficina</h2>
+  open_(`<h2>Nova entrega</h2>
   ${base&&base.dev?`<div class="card alert warn" style="margin:0 0 10px"><b>Recontar</b><div style="font-size:13.5px">${esc(base.dev.obs||'O dono pediu para recontar.')}</div></div>`:''}
-  <div class="grid2"><div><label>Data</label><input id="rdata" type="date" value="${base?base.data:hoje()}"></div><div><label>Lote</label><select id="rlote"><option value="">—</option>${lotes.map(l=>`<option value="${esc(l)}" ${l===(base?base.lote:ul)?'selected':''}>${esc(LN(l))}</option>`).join('')}</select></div></div>
+  <label>Data</label><input id="rdata" type="date" value="${base?base.data:hoje()}">
   <label>Oficina</label><select id="rofi"><option value="">Escolha a oficina</option>${ofTodas().map(o=>`<option ${base&&base.oficina===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
-  <p class="mut" style="font-size:12.5px;margin:10px 2px 0">Conte os packs de 50 e as peças soltas. Em "Oficina disse", coloque o que a oficina falou ou escreveu no papel.</p>
+  <p class="mut" style="font-size:12.5px;margin:10px 2px 0">Não precisa saber o lote: o app desconta sozinho do corte mais antigo que está com essa oficina. Conte os packs de 50 e as peças soltas. Em "Oficina disse", coloque o que a oficina falou ou escreveu no papel.</p>
   <div id="rblocos"></div>
   <button class="btn sec" style="margin:10px 0 0" onclick="RB.bl.push({k:'',c:{}});rDesenha()">+ Outro modelo / tamanho</button>
   <div class="rfotos">
@@ -1550,7 +1566,7 @@ async function sReceb(){const linhas=rLinhas().filter(l=>l.total>0);
   if(!val('rofi'))return toast('Escolha a oficina que entregou');
   const tot=linhas.reduce((s,l)=>s+l.total,0);
   if(!await pergunta(`Enviar ${n0(tot)} peças para aprovação?`,'Enviar'))return;
-  const P={id:RB.id,data:val('rdata'),lote:val('rlote'),oficina:val('rofi'),obs:val('robs'),linhas,foto:RB.foto,papel:RB.papel};
+  const P={id:RB.id,data:val('rdata'),lote:RB.lote||'',oficina:val('rofi'),obs:val('robs'),linhas,foto:RB.foto,papel:RB.papel};
   acao('recebNovo',P,()=>{const L=RECS().filter(r=>r.id!==P.id);L.unshift(Object.assign({},P,{status:'pendente',por:D.user.nome,em:new Date().toISOString(),total:tot}));D.receb=L});RB=null}
 function rDifs(r){return(r.linhas||[]).map(l=>({...l,dif:l.oficina==null?null:l.total-l.oficina}))}
 function rCard(r,abre){const L=rDifs(r),tem=L.some(l=>l.dif),dono=D.user.dono,ofi=L.filter(l=>l.oficina!=null).reduce((s,l)=>s+l.oficina,0),tot=L.reduce((s,l)=>s+l.total,0);
@@ -1577,7 +1593,7 @@ async function rAprovar(id){const r=RECS().find(x=>x.id===id);if(!r)return;const
 async function rDevolver(id){const obs=await pedeValor('O que a equipe precisa recontar?','');if(obs===null)return;const r=RECS().find(x=>x.id===id);acao('recebDevolver',{id,obs},()=>{if(r){r.status='recontar';r.dev={por:D.user.nome,obs}}})}
 function vReceb(){const dono=D.user.dono,P=recPend(),V=recVolta(),A=RECS().filter(r=>r.status==='aprovado').slice(0,12);
   let h=`<div class="hero rhero"><div class="hl">Recebimento da oficina</div><div class="num">${n0(P.length)}</div><div class="sub">${P.length===1?'recebimento':'recebimentos'} ${dono?'para você aprovar':'esperando aprovação'}${V.length?' · '+V.length+' para recontar':''}</div></div>
-  <button class="btn" style="margin:0 0 14px" onclick="fReceb()">+ Receber da oficina</button>`;
+  <button class="btn" style="margin:0 0 14px" onclick="fReceb()">+ Nova entrega</button>`;
   if(V.length)h+=`<div class="k" style="margin:4px 4px 6px">Para recontar</div>`+V.map(r=>rCard(r,true)).join('');
   if(P.length)h+=`<div class="k" style="margin:4px 4px 6px">${dono?'Para aprovar':'Aguardando aprovação'}</div>`+P.map(r=>rCard(r,dono)).join('');
   if(!P.length&&!V.length)h+=`<p class="mut" style="text-align:center;margin:18px 0">Nenhum recebimento esperando.</p>`;
@@ -1604,7 +1620,7 @@ function vEstIni(){
   if(V.length)h+=`<div class="card alert bad" onclick="ir('receb')"><b>${V.length} recebimento${V.length>1?'s':''} para recontar</b><div class="mut" style="font-size:13px;margin-top:2px">O dono pediu para contar de novo.</div></div>`;
   h+=retAviso();
   if(P.length)h+=`<div class="card" onclick="ir('receb')"><div class="row sp"><b>${P.length} recebimento${P.length>1?'s':''} esperando aprovação</b><span class="mut" style="font-size:12px">ver ›</span></div></div>`;
-  h+=`<div class="qa2"><button onclick="fReceb()"><i>📥</i>Receber da oficina</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirar peças</button></div>`;
+  h+=`<div class="qa2"><button onclick="fReceb()"><i>📥</i>Nova entrega</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirada</button></div>`;
   h+=`<div class="stt">${[['ZERADO','Zerados','#ff8a65'],['REPOR','Repor','#f5916b'],['ATENCAO','Atenção','var(--warn)'],['OK','OK','var(--ok)']].map(([k,t,c])=>`<button onclick="FS='${k==='OK'?'Todos':'FALTA'}';FMOD='Todos';ir('estoque')"><b style="color:${c}">${cnt(k)}</b>${t}</button>`).join('')}</div>`;
   const OF=ofNomes().map(n=>({n,r:ofResumo(n)})).filter(o=>o.r.falta>0).sort((a,b)=>b.r.falta-a.r.falta);
   h+=`<div class="sec-t"><span>A caminho das oficinas</span></div>`+(OF.length?OF.map(({n,r})=>`<div class="todo"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${r.lotes.filter(x=>x.falta).map(x=>esc(LN(x.l.lote))+': '+n0(x.falta)+' peças').join(' · ')}</small></span><span style="text-align:right;font-weight:800">${n0(r.falta)}</span></div>`).join(''):'<p class="mut">Nada a caminho.</p>');
@@ -1615,9 +1631,9 @@ function vEstIni(){
 // ---------- MAIS ----------
 function vMais(){
   const dono=D.user.dono,rp=recPend().length;
-  if(!dono)return lgMaisView([[['📤','Retirar peças',"fAjuste('','ret')"],['🏷','Etiquetas QR',"ir('etiquetas')"]],[['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"]],[['⚙️','Configurações',"ir('config')"]]]);
+  if(!dono)return lgMaisView([[['📤','Retirada',"fAjuste('','ret')"],['🏷','Etiquetas QR',"ir('etiquetas')"]],[['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"]],[['⚙️','Configurações',"ir('config')"]]]);
   return lgMaisView([[['📥','Recebimentos',"ir('receb')",rp||''],['🏭','Oficinas',"ir('oficinas')"],['🧵','Tecido da LOGARI',"ir('tecido')"],['📊','Custo por produção',"ir('custos')"]],
-    [['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"],['🕘','Registro (quem fez o quê)',"ir('historico')"],['⚙️','Configurações',"ir('config')"]]]);
+    [['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"],['🕘','Registro (quem fez o quê)',"ir('historico')"],['⚙️','Configurações',"ir('config')"]]].concat(D.user.master?[[['🔐','Segurança',"ir('seguranca')"]]]:[]));
 }
 const pedidosAbertos=()=>enfestos().filter(e=>!e.lote&&!e.cancel).sort((a,b)=>String(a.cod||'').localeCompare(String(b.cod||''),undefined,{numeric:true}));
 const encTxt=o=>{const g={};Object.entries(o||{}).forEach(([k,n])=>{const [m,t]=k.split(' ');(g[m]=g[m]||[]).push(t+' '+n)});return Object.entries(g).map(([m,a])=>(MODN[m]||m)+' '+a.join(' · ')).join(' + ')};
@@ -1801,7 +1817,7 @@ const RET_MOT=['Defeito','Venda de atacado','Ajuste de contagem'];let AJR=false;
 function fAjuste(sku,modo){AJR=modo==='ret';
   const ms=AJR?RET_MOT:(D.ajustes&&D.ajustes.motivos||['Contagem/Inventário','Suja','Defeito','Devolução']);if(!ms.includes(AJM))AJM=ms[0];
   BA=[{k:''}];if(sku){const x=D.estoque.find(s=>s.sku===sku);if(x)BA=[{k:x.modelo+'|'+x.tam}]}
-  open_(`<h2>${AJR?'Retirar peças':'Ajuste de estoque'}</h2>
+  open_(`<h2>${AJR?'Retirada':'Ajuste de estoque'}</h2>
   <div class="grid2"><div><label>Data</label><input id="adata" type="date" value="${hoje()}"></div><div><label>Motivo</label><select id="amot" onchange="AJM=this.value;desenhaAj()">${ms.map(m=>`<option ${m===AJM?'selected':''}>${esc(m)}</option>`).join('')}</select></div></div>
   <p class="mut" id="ahint" style="font-size:12px;margin:8px 0 0"></p>
   <div id="ablocos"></div>
@@ -2261,6 +2277,40 @@ function vSimular(){
   <div class="mut" style="font-size:11.5px;margin-top:8px">Total = estoque + oficina + o que sai deste corte. Vermelho: ainda abaixo de ${PL_SEG} + ${PL_ANT} dias de venda. Amarelo: dura mais de 60 dias (dinheiro parado). Venda/dia = a maior entre 7 e 15 dias. Peças por rolo: ${Object.entries(RENDE).map(([m,n])=>(MODN[m]||m)+' '+n).join(' · ')}.</div></div>`;
   return h;
 }
+
+/* ===================== SEGURANÇA (só o dono) =====================
+   Quem tem acesso a cada app, celulares conectados e bloqueio. Dados vêm do servidor (segDados). */
+let SEG=null,SEGC=false;
+async function segCarregar(){if(SEGC)return;SEGC=true;try{const r=await call('segDados',{},true);SEG=r.data}catch(e){toast(e.message)}finally{SEGC=false;if(TAB==='seguranca')render()}}
+const segQuando=s=>{if(!s)return'—';const d=new Date(s.replace(' ','T')),m=(Date.now()-d)/60000;if(m<2)return'agora';if(m<60)return Math.round(m)+' min atrás';if(m<1440)return Math.round(m/60)+' h atrás';return s.slice(8,10)+'/'+s.slice(5,7)+' '+s.slice(11,16)};
+const SEG_PERFIL={dono:'Dono',equipe:'Equipe',admin:'Admin',socio:'Sócio'};
+function vSeguranca(){
+  if(!D.user.master)return'<p class="mut">Só o dono vê a Segurança.</p>';
+  if(!SEG){segCarregar();return'<p class="mut">Carregando…</p>'}
+  const S=SEG,ap=Object.fromEntries(S.apps.map(a=>[a.id,a.nome]));
+  let h=`<h2 style="margin:0 0 4px">🔐 Segurança</h2><p class="mut" style="margin:0 0 14px;font-size:13px">Cada pessoa entra com nome e senha. Cada celular fica conectado por 30 dias, e você pode desconectar qualquer um.</p>`;
+  h+=`<div class="sec-t"><span>Pessoas</span><button onclick="fSegPessoa()">+ nova</button></div>`;
+  if(!S.pessoas.length)h+=`<div class="card"><p class="mut" style="margin:0">Ninguém cadastrado ainda. Comece criando o seu acesso (marque Dono no Produção Logari).</p></div>`;
+  S.pessoas.forEach(p=>{const apps=Object.entries(p.apps||{}).map(([k,v])=>esc(ap[k]||k)+' <span class="mut">('+esc(SEG_PERFIL[v]||v)+')</span>').join(' · ')||'<span class="mut">nenhum app</span>';
+    h+=`<button class="todo" onclick="fSegPessoa('${esc(p.id)}')"><span class="ic" style="background:var(--soft);color:${p.ativo?'var(--acc)':'var(--bad)'}">${p.ativo?'👤':'⛔'}</span><span class="tx"><b>${esc(p.nome)}${p.ativo?'':' · bloqueado'}</b><small>${apps}</small></span><span style="text-align:right;font-size:12px;color:var(--mut)">${p.aparelhos} celular${p.aparelhos===1?'':'es'}</span><span class="ar">›</span></button>`});
+  h+=`<div class="sec-t" style="margin-top:16px"><span>Celulares conectados (${S.sessoes.length})</span><button onclick="SEG=null;render()">↻</button></div>`;
+  if(!S.sessoes.length)h+=`<p class="mut" style="font-size:13px">Nenhum celular entrou com nome e senha ainda.</p>`;
+  S.sessoes.forEach(s=>{h+=`<div class="card" style="padding:10px 14px"><div class="row sp"><div><b>${esc(s.nome)}</b> <span class="mut" style="font-size:12px">· ${esc(s.appNome)}</span><div class="mut" style="font-size:12px;margin-top:2px">📱 ${esc(s.aparelho||'aparelho desconhecido')} · último acesso ${esc(segQuando(s.ultimo))}</div></div><button class="tog" style="color:var(--bad);border-color:var(--bad)" onclick="segDerrubar('${esc(s.id)}','${esc(s.nome)}')">Desconectar</button></div></div>`});
+  h+=`<div class="sec-t" style="margin-top:16px"><span>PIN antigo</span></div><div class="card"><div class="row sp"><div style="font-size:13px">${S.pinAntigo?'<b>Ligado.</b> Quem ainda usa PIN continua entrando. Desligue depois que todo mundo tiver nome e senha.':'<b>Desligado.</b> Só entra quem tem nome e senha.'}</div><button class="tog" onclick="segPin(${!S.pinAntigo})">${S.pinAntigo?'Desligar':'Ligar'}</button></div></div>`;
+  return h;
+}
+function fSegPessoa(id){const S=SEG,p=id?S.pessoas.find(x=>x.id===id):{nome:'',apps:{},ativo:true};if(!p)return;
+  const linhas=S.apps.map(a=>`<div class="row sp" style="margin:6px 0"><span style="font-size:14px">${esc(a.nome)}</span><select id="sga_${a.id}" style="width:auto;min-width:120px"><option value="">Sem acesso</option>${a.perfis.map(v=>`<option value="${v}"${p.apps[a.id]===v?' selected':''}>${SEG_PERFIL[v]||v}</option>`).join('')}</select></div>`).join('');
+  open_(`<h2>${id?'Editar acesso':'Novo acesso'}</h2><label>Nome (é o que a pessoa digita para entrar)</label><input id="sgn" value="${esc(p.nome)}" autocapitalize="words"><label>${id?'Nova senha (deixe em branco para manter)':'Senha (mínimo 6 caracteres)'}</label><input id="sgs" type="text" autocomplete="off" placeholder="${id?'••••••':''}"><h3 style="margin:14px 0 4px">Apps que essa pessoa abre</h3>${linhas}${id?`<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="sgat" style="width:auto"${p.ativo?' checked':''}> Acesso liberado (desmarque para bloquear)</label>`:''}<button class="btn" onclick="segSalvar('${id||''}')">Salvar</button>${id&&p.aparelhos?`<button class="btn sec" style="color:var(--bad)" onclick="segDerrubarTodos('${esc(id)}','${esc(p.nome)}')">Desconectar todos os celulares de ${esc(p.nome)}</button>`:''}`)}
+async function segSalvar(id){const apps={};SEG.apps.forEach(a=>{const v=$('#sga_'+a.id).value;if(v)apps[a.id]=v});
+  const p={id:id||'',nome:$('#sgn').value.trim(),senha:$('#sgs').value,apps,ativo:id?$('#sgat').checked:true};
+  try{const r=await call('segSalvar',p);SEG=r.data;close_();toast(r.msg);render()}catch(e){toast(e.message)}}
+async function segDerrubar(sid,nome){if(!await pergunta('Desconectar este celular de '+nome+'? A pessoa vai precisar entrar de novo com nome e senha.','Desconectar',true))return;
+  try{const r=await call('segDerrubar',{id:sid});SEG=r.data;toast(r.msg);render()}catch(e){toast(e.message)}}
+async function segDerrubarTodos(pid,nome){if(!await pergunta('Desconectar todos os celulares de '+nome+'?','Desconectar todos',true))return;
+  try{const r=await call('segDerrubar',{pessoa:pid});SEG=r.data;close_();toast(r.msg);render()}catch(e){toast(e.message)}}
+async function segPin(lib){if(!lib&&!await pergunta('Desligar o PIN antigo? Quem ainda não tem nome e senha não vai conseguir entrar em Estoque, Produção, Caixa, Lucro e Pedidos.','Desligar',true))return;
+  try{const r=await call('segPinAntigo',{liberado:lib});SEG=r.data;toast(r.msg);render()}catch(e){toast(e.message)}}
 </script>
 </body>
 </html>
