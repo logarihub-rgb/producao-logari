@@ -2296,6 +2296,9 @@ function vSeguranca(){
   h+=`<div class="sec-t" style="margin-top:16px"><span>Celulares conectados (${S.sessoes.length})</span><button onclick="SEG=null;render()">↻</button></div>`;
   if(!S.sessoes.length)h+=`<p class="mut" style="font-size:13px">Nenhum celular entrou com nome e senha ainda.</p>`;
   S.sessoes.forEach(s=>{h+=`<div class="card" style="padding:10px 14px"><div class="row sp"><div><b>${esc(s.nome)}</b> <span class="mut" style="font-size:12px">· ${esc(s.appNome)}</span><div class="mut" style="font-size:12px;margin-top:2px">📱 ${esc(s.aparelho||'aparelho desconhecido')} · último acesso ${esc(segQuando(s.ultimo))}</div></div><button class="tog" style="color:var(--bad);border-color:var(--bad)" onclick="segDerrubar('${esc(s.id)}','${esc(s.nome)}')">Desconectar</button></div></div>`});
+  const LK=S.links||[];h+=`<div class="sec-t" style="margin-top:16px"><span>Links sem senha · Thaty e Ana (${LK.length})</span></div>`;
+  if(!LK.length)h+=`<p class="mut" style="font-size:13px">Nenhum celular registrado ainda. Eles aparecem aqui na próxima vez que a Thaty ou a Ana abrirem o app.</p>`;
+  LK.forEach(l=>{h+=`<div class="card" style="padding:10px 14px${l.bloqueado?';border-color:var(--bad)':''}"><div class="row sp"><div><b>${esc(l.quem)}</b> <span class="mut" style="font-size:12px">· ${esc(l.appNome)}${l.bloqueado?' · <b style="color:var(--bad)">bloqueado</b>':''}</span><div class="mut" style="font-size:12px;margin-top:2px">📱 ${esc(l.aparelho||'aparelho desconhecido')} · último acesso ${esc(segQuando(l.ultimo))}</div></div><button class="tog" style="${l.bloqueado?'':'color:var(--bad);border-color:var(--bad)'}" onclick="segLink('${esc(l.id)}',${l.bloqueado},'${esc(l.quem)}')">${l.bloqueado?'Liberar':'Bloquear'}</button></div></div>`});
   h+=`<div class="sec-t" style="margin-top:16px"><span>PIN antigo</span></div><div class="card"><div class="row sp"><div style="font-size:13px">${S.pinAntigo?'<b>Ligado.</b> Quem ainda usa PIN continua entrando. Desligue depois que todo mundo tiver nome e senha.':'<b>Desligado.</b> Só entra quem tem nome e senha.'}</div><button class="tog" onclick="segPin(${!S.pinAntigo})">${S.pinAntigo?'Desligar':'Ligar'}</button></div></div>`;
   return h;
 }
@@ -2309,6 +2312,8 @@ async function segDerrubar(sid,nome){if(!await pergunta('Desconectar este celula
   try{const r=await call('segDerrubar',{id:sid});SEG=r.data;toast(r.msg);render()}catch(e){toast(e.message)}}
 async function segDerrubarTodos(pid,nome){if(!await pergunta('Desconectar todos os celulares de '+nome+'?','Desconectar todos',true))return;
   try{const r=await call('segDerrubar',{pessoa:pid});SEG=r.data;close_();toast(r.msg);render()}catch(e){toast(e.message)}}
+async function segLink(id,liberar,quem){if(!liberar&&!await pergunta('Bloquear este celular de '+quem+'? Ele para de abrir o app em até 5 minutos.','Bloquear',true))return;
+  try{const r=await call('segDerrubar',{link:id,liberar:!!liberar});SEG=r.data;toast(r.msg);render()}catch(e){toast(e.message)}}
 async function segPin(lib){if(!lib&&!await pergunta('Desligar o PIN antigo? Quem ainda não tem nome e senha não vai conseguir entrar em Estoque, Produção, Caixa, Lucro e Pedidos.','Desligar',true))return;
   try{const r=await call('segPinAntigo',{liberado:lib});SEG=r.data;toast(r.msg);render()}catch(e){toast(e.message)}}
 </script>
