@@ -224,9 +224,11 @@ main{padding-bottom:96px}
 .hero .num,.hero .big{font-family:Inter,system-ui,sans-serif!important;font-weight:800!important;letter-spacing:-1.5px;font-size:52px!important;line-height:1.05!important;color:#120f0a!important}
 .hero .gauge{background:#00000026!important}.hero .gauge i{background:#120f0a!important}
 .hero .cov b{color:#120f0a!important}
-.rgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,.9fr);gap:8px 8px;align-items:center;margin-top:10px}
+.rgrid{display:grid;grid-template-columns:66px minmax(84px,1fr) 50px 44px 52px;gap:8px 5px;align-items:center;margin-top:10px}
 .rgrid .h{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
-.rgrid input{padding:9px 8px;text-align:center}
+.rgrid input{padding:9px 6px;text-align:center}
+.rgrid .h{font-size:11px;letter-spacing:.2px;white-space:nowrap}.rgrid .h.c{text-align:center}.rgrid .rc{font-size:13px;gap:5px;white-space:nowrap}.rgrid .stp button{min-width:30px}
+.rtt{text-align:center;font:800 17px Inter,sans-serif;color:var(--gold2,#e2bd68);font-variant-numeric:tabular-nums}.rtt.dif{color:#ff8a65}.rtt.ok{color:#8fbf7a}
 .rc{display:flex;align-items:center;gap:6px;font-size:13.5px}
 .stp{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;background:#141210;height:42px}
 .stp button{width:38px;height:40px;border:0;background:none;color:var(--acc);font-size:22px;font-weight:600}
@@ -690,7 +692,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v59',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v60',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
@@ -1538,7 +1540,7 @@ function fReceb(base){
   ${base&&base.dev?`<div class="card alert warn" style="margin:0 0 10px"><b>Recontar</b><div style="font-size:13.5px">${esc(base.dev.obs||'O dono pediu para recontar.')}</div></div>`:''}
   <label>Data</label><input id="rdata" type="date" value="${base?base.data:hoje()}">
   <label>Oficina</label><select id="rofi"><option value="">Escolha a oficina</option>${ofTodas().map(o=>`<option ${base&&base.oficina===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
-  <p class="mut" style="font-size:12.5px;margin:10px 2px 0">Não precisa saber o lote: o app desconta sozinho do corte mais antigo que está com essa oficina. Conte os packs de 50 e as peças soltas. Em "Oficina disse", coloque o que a oficina falou ou escreveu no papel.</p>
+  <p class="mut" style="font-size:12.5px;margin:10px 2px 0">Não precisa saber o lote: o app desconta sozinho do corte mais antigo que está com essa oficina. Conte os packs de 50 e as peças soltas: o total de cada cor aparece ao lado. Em "Oficina", coloque o que a oficina falou ou escreveu no papel (verde = bate, vermelho = não bate).</p>
   <div id="rblocos"></div>
   <button class="btn sec" style="margin:10px 0 0" onclick="RB.bl.push({k:'',c:{}});rDesenha()">+ Outro modelo / tamanho</button>
   <div class="rfotos">
@@ -1553,14 +1555,18 @@ function fReceb(base){
 function rDesenha(){const cs=combos();
   $('#rblocos').innerHTML=RB.bl.map((b,i)=>`<div class="bloco"><div class="row sp"><span class="k">Modelo e tamanho</span>${RB.bl.length>1?`<button class="lk" style="color:var(--bad)" onclick="RB.bl.splice(${i},1);rDesenha()">remover</button>`:''}</div>
   <div class="pills" style="margin-top:6px">${cs.map(c=>{const k=c.modelo+'|'+c.tam;return`<button class="${b.k===k?'on':''}" onclick="RB.bl[${i}].k='${k}';rDesenha()">${esc(c.modelo)} ${tamCurto(c.tam)}</button>`}).join('')}</div>
-  ${b.k?`<div class="rgrid"><span class="h">Cor</span><span class="h">Packs de 50</span><span class="h">Avulsas</span><span class="h">Oficina disse</span>${CORES.map(c=>{const v=b.c[c]||{};return`<span class="rc"><span class="dot" style="background:${COR_HEX[c]}"></span>${c}</span>
+  ${b.k?`<div class="rgrid"><span class="h">Cor</span><span class="h">Packs de 50</span><span class="h">Soltas</span><span class="h c">Total</span><span class="h">Oficina</span>${CORES.map(c=>{const v=b.c[c]||{};return`<span class="rc"><span class="dot" style="background:${COR_HEX[c]}"></span>${c}</span>
     <span class="stp"><button onclick="rPk(${i},'${c}',-1)" aria-label="Menos um pack">−</button><b id="rp_${i}_${c}">${v.p||0}</b><button onclick="rPk(${i},'${c}',1)" aria-label="Mais um pack">+</button></span>
     <input inputmode="numeric" placeholder="0" value="${v.a||''}" oninput="rSet(${i},'${c}','a',this.value)">
+    <b class="rtt" id="rt_${i}_${c}">–</b>
     <input inputmode="numeric" placeholder="—" value="${v.o===undefined?'':v.o}" oninput="rSet(${i},'${c}','o',this.value)">`}).join('')}</div>`:''}</div>`).join('');rSoma()}
 function rPk(i,c,d){const v=RB.bl[i].c[c]||(RB.bl[i].c[c]={});v.p=Math.max(0,(v.p||0)+d);$('#rp_'+i+'_'+c).textContent=v.p;rSoma()}
 function rSet(i,c,f,x){const v=RB.bl[i].c[c]||(RB.bl[i].c[c]={});v[f]=f==='o'?(x===''?'':num(x)):num(x);rSoma()}
 function rLinhas(){const L=[];RB.bl.forEach(b=>{if(!b.k)return;const[modelo,tam]=b.k.split('|');CORES.forEach(c=>{const v=b.c[c]||{},t=(v.p||0)*50+(v.a||0);if(t>0||(v.o!==''&&v.o!=null))L.push({modelo,tam,cor:c,packs:v.p||0,avulsas:v.a||0,total:t,oficina:v.o===''||v.o==null?null:v.o})})});return L}
-function rSoma(){const t=rLinhas().reduce((s,l)=>s+l.total,0),e=$('#rtot');if(e)e.textContent=n0(t)+' peças'}
+function rSoma(){const t=rLinhas().reduce((s,l)=>s+l.total,0),e=$('#rtot');if(e)e.textContent=n0(t)+' peças';
+  /* total de cada cor ao lado (15/12/2026): packs × 50 + avulsas; fica vermelho se não bate com o que a oficina disse */
+  RB.bl.forEach((b,i)=>CORES.forEach(c=>{const x=$('#rt_'+i+'_'+c);if(!x)return;const v=b.c[c]||{},tt=(v.p||0)*50+(v.a||0),of=v.o===''||v.o==null?null:+v.o;
+    x.textContent=tt?n0(tt):'–';x.classList.toggle('dif',of!=null&&of!==tt);x.classList.toggle('ok',of!=null&&of===tt&&tt>0)}))}
 function rComprime(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.72).split(',')[1])};img.onerror=rej;img.src=u})}
 async function rFoto(inp,campo){const f=inp.files&&inp.files[0];if(!f)return;RB.up++;rThumbs(campo,'enviando');
   try{const b64=await rComprime(f);const r=await call('recebFoto',{base64:b64,tipo:'image/jpeg',nome:campo},true);RB[campo]=r.foto.url;toast(campo==='foto'?'Foto das peças salva':'Foto do papel salva')}
