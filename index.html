@@ -664,6 +664,7 @@ const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const dbr=s=>s&&/^\d{4}-/.test(s)?s.slice(8,10)+'/'+s.slice(5,7):(s||'—');
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const jq=s=>esc(String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
 const stk=s=>{s=String(s||'').toUpperCase();return s.startsWith('ZERADO')?'ZERADO':s.startsWith('REPOR')?'REPOR':s.startsWith('ATEN')?'ATENCAO':s.startsWith('FORA')?'FORA':'OK'};
 function store(k,v){try{v===undefined?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}if(v&&/_pin$/.test(k))lgGuarda(v)}
 /* login único: o PIN que entrou em um app da Logari fica disponível para os outros neste aparelho */
@@ -691,7 +692,7 @@ function abrir(){$('#login').style.display='none';$('#app').style.display='block
 let CARR=false;
 async function carregar(force){
   if(CARR)return;CARR=true;sync(true,force?'atualizando':'');if(!D)loading(true);
-  try{const r=await call('dados',{force:!!force},true);setD(r.data);if(force)toast('Atualizado')}
+  try{const g=SALV,r=await call('dados',{force:!!force},true);if(!D||(!fila().length&&g===SALV))setD(r.data);if(force)toast('Atualizado')}
   catch(e){if(/PIN/.test(e.message)){store('prd_pin');store(CK());location.reload();return}toast(D?'Sem conexão — mostrando dados salvos':e.message)}
   finally{CARR=false;sync(false);loading(false);processaFila()}
 }
@@ -699,19 +700,19 @@ function setD(d,doCache){D=d;fifoLotes();if(!doCache){store(CK(),JSON.stringify(
 // fila de lançamentos: salva na hora no celular e envia por trás
 function fila(){try{return JSON.parse(getStore('prd_fila')||'[]')}catch(e){return[]}}
 function setFila(f){store('prd_fila',f.length?JSON.stringify(f):undefined)}
-let ENV=false;
+let ENV=false,SALV=0;
 async function processaFila(){
   if(ENV)return;let f=fila();if(!f.length){render();return}
   ENV=true;sync(true,'salvando');
   while((f=fila()).length){const it=f[0];
-    try{const r=await call(it.a,it.p,true);f=fila();f.shift();setFila(f);toast(r.msg||'Salvo');if(r.data&&!f.length)setD(r.data)}
-    catch(e){if(/Sem conexão/.test(e.message)){it.erro='Sem conexão';}else{it.erro=e.message;toast('Erro: '+e.message)}setFila(f);break}}
+    try{const r=await call(it.a,it.p,true);SALV++;f=fila();f.shift();setFila(f);toast(r.msg||'Salvo');if(r.data&&!f.length)setD(r.data)}
+    catch(e){const m=/Sem conexão/.test(e.message)?'Sem conexão':e.message;if(m!=='Sem conexão')toast('Erro: '+m);f=fila();if(f[0])f[0].erro=m;setFila(f);break}}
   ENV=false;sync(false);render();
 }
 function acao(a,p,otimista){const f=fila();if(p&&typeof p==="object"&&!p.rid)p.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v64',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v67',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={contagem:'mais',seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
@@ -731,7 +732,7 @@ function sair(){pergunta('Sair deste celular?','Sair',true).then(async ok=>{if(o
 function open_(h){$('#modal').innerHTML=`<div class="sheet" onclick="if(event.target===this)close_()"><div>${h}<button class="btn sec" onclick="close_()">Fechar</button></div></div>`}
 function close_(){$('#modal').innerHTML=''}
 const val=id=>$('#'+id).value;
-const num=s=>{s=String(s==null?'':s).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return +s||0};
+const num=s=>{s=String(s==null?'':s).replace(/R\$/g,'').replace(/\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return +s||0};
 
 /* ---------- derivados ---------- */
 const ativos=()=>D.estoque.filter(x=>x.ativo);
@@ -776,7 +777,7 @@ function vPainel(){
   // cobertura por modelo
   const mods={};A.forEach(x=>{const m=mods[x.modelo]=mods[x.modelo]||{e:0,m:0};m.e+=x.estoque;m.m+=x.media});
   const lm=Object.entries(mods).map(([k,v])=>({k,e:v.e,d:v.m?v.e/v.m:null})).sort((a,b)=>(a.d??999)-(b.d??999));
-  h+=`<div class="sec-t"><span>Cobertura por modelo</span><button onclick="ir('planejar')">Planejar corte ›</button></div><div class="card">${lm.map(o=>`<div class="cm" onclick="FMOD='${esc(o.k)}';FS='Todos';ir('estoque')"><b class="lgcm">${lgPeca(o.k,'#3a3226',24)}${esc(o.k)}</b><div class="t"><i style="width:${o.d==null?0:Math.min(100,o.d/30*100)}%;background:${corDias(o.d)}"></i></div><span class="d" style="color:${corDias(o.d)}">${o.d==null?'—':n0(o.d)+'d'}</span></div>`).join('')}</div>`;
+  h+=`<div class="sec-t"><span>Cobertura por modelo</span><button onclick="ir('planejar')">Planejar corte ›</button></div><div class="card">${lm.map(o=>`<div class="cm" onclick="FMOD='${jq(o.k)}';FS='Todos';ir('estoque')"><b class="lgcm">${lgPeca(o.k,'#3a3226',24)}${esc(o.k)}</b><div class="t"><i style="width:${o.d==null?0:Math.min(100,o.d/30*100)}%;background:${corDias(o.d)}"></i></div><span class="d" style="color:${corDias(o.d)}">${o.d==null?'—':n0(o.d)+'d'}</span></div>`).join('')}</div>`;
   const pir=D.estoque.filter(x=>x.piranha),cfg=D.config||{};let prox='';if(cfg.ultimaPiranha&&cfg.cicloPiranha)prox=dbr(addDias(cfg.ultimaPiranha,cfg.cicloPiranha));
   h+=`<button class="todo" style="margin-top:10px" onclick="detPiranha()"><span class="ic" style="background:#16222a">🐟</span><span class="tx"><b>Piranha</b><small>${pir.length?pir.map(x=>esc(x.modelo)+' '+tamCurto(x.tam)+' '+esc(x.cor)).join(', '):'nenhuma'}${prox?' · troca '+prox:''}</small></span><span class="ar">›</span></button>`;
   h+=`<div class="qa"><button onclick="ir('entregas');setTimeout(fEntrega,0)"><i>🚚</i>Lançar entrega</button><button onclick="ir('producao');setTimeout(fLote,0)"><i>✂️</i>Novo lote</button><button onclick="ir('assist')"><i>${mascote()}</i>Assistente</button></div>`;
@@ -795,7 +796,7 @@ function vEstoque(){
   const RT=retPend();
   return (RT.length?(D.user.dono?retAviso():RT.map(rtCard).join('')):'')+`<div class="qa2" style="margin-bottom:10px"><button onclick="fReceb()"><i>📥</i>Nova entrega</button><button onclick="fAjuste('','ret')"><i>📤</i>Retirada</button></div>${D.user.dono?`<div class="qa" style="margin:0 0 12px;grid-template-columns:repeat(4,1fr)"><button onclick="ir('vendas')"><i>📈</i>Vendas</button><button onclick="ir('resumo')"><i>🗓</i>Resumo do mês</button><button onclick="ir('relatorio')"><i>📄</i>Relatório</button><button onclick="ir('etiquetas')"><i>🏷</i>Etiquetas</button></div>`:''}`+`<div class="row" style="gap:6px;margin-bottom:10px"><input class="sbox" style="margin:0;flex:1" placeholder="Buscar modelo, cor…" value="${esc(Q)}" oninput="buscaQ(this.value)"><button class="ib" aria-label="Ler etiqueta" onclick="lerQR(v=>{const x=skuPorQR(v);x?detSku(x.sku):toast('Etiqueta não reconhecida')})">📷</button><button class="ib" aria-label="Ajuste" onclick="fAjuste()">±</button></div>
   <div class="lgsum"><div><i class="ok">${LGI.caixa}</i><small>Prontas</small><b>${n0(soma(A,x=>x.estoque))}</b></div><div><i class="of">${LGI.tesoura}</i><small>Na oficina</small><b>${n0(soma(A,x=>x.producao))}</b></div><div><i class="${nf?'al':'ok'}">${LGI.alerta}</i><small>Faltando</small><b style="color:${nf?'#ff8a65':'var(--ok)'}">${nf}</b></div></div>
-  ${D.user.dono?projCard():""}<div class="chips lgchips"><button class="${FS!=='FALTA'&&FMOD==='Todos'?'on':''}" onclick="FS='Todos';FMOD='Todos';render()">Tudo</button><button class="${FS==='FALTA'?'on':''}" onclick="FS=FS==='FALTA'?'Todos':'FALTA';render()"><span class="pt"></span>Faltando ${nf}</button>${mods.map(m=>`<button class="${FMOD===m?'on':''}" onclick="FMOD=FMOD==='${esc(m)}'?'Todos':'${esc(m)}';render()">${lgPeca(m,FMOD===m?'#1e1608':'#3a3226',20)}${esc(m)}</button>`).join('')}</div>
+  ${D.user.dono?projCard():""}<div class="chips lgchips"><button class="${FS!=='FALTA'&&FMOD==='Todos'?'on':''}" onclick="FS='Todos';FMOD='Todos';render()">Tudo</button><button class="${FS==='FALTA'?'on':''}" onclick="FS=FS==='FALTA'?'Todos':'FALTA';render()"><span class="pt"></span>Faltando ${nf}</button>${mods.map(m=>`<button class="${FMOD===m?'on':''}" onclick="FMOD=FMOD==='${jq(m)}'?'Todos':'${jq(m)}';render()">${lgPeca(m,FMOD===m?'#1e1608':'#3a3226',20)}${esc(m)}</button>`).join('')}</div>
   <div id="elist">${listaEstoque()}</div>
   <div class="leg lgleg"><span><i style="background:#ff8a65"></i>Repor já</span><span><i style="background:var(--warn)"></i>Atenção</span><span><i style="background:var(--ok)"></i>OK</span><span><i class="ofi"></i>Na oficina</span><span><i style="width:2px;background:#efe7d6"></i>Reserva (300 + 10 dias)</span></div><p class="mut" style="font-size:12px;margin:2px 4px 0">Barra cheia = estoque bate a meta (300 + 28 dias de venda).</p><div style="display:none"></div>`;
 }
@@ -1042,7 +1043,7 @@ function tecPagoTog(lote,ev){ev.stopPropagation();const d=Object.assign({},LP(lo
 function trilhaLote(l,t){const dono=D.user.dono,fech=t.est>=4,R=LP(l.lote).rolosTec||[],kg=R.reduce((s,r)=>s+(+r.kg||0),0),nR=CORES.reduce((s,c)=>s+(+(l.rolos||{})[c]||0),0);
   const g=dono?pagLote(l):null,pg=(ab,tem)=>!dono?'':!tem?'<em class="pa">—</em>':ab>0.005?`<em class="pa ab">${brl0(ab)}</em>`:'<em class="pa ok">pago ✓</em>';
   const N=[
-   {n:'Tecido',q:kg?n1(kg)+' kg':nR?n0(nR)+' rolos':'—',done:true,p:pg(g&&g.tecAb,g&&g.c.tecido>0),tap:dono&&g.c.tecido>0?`onclick="tecPagoTog('${esc(l.lote)}',event)"`:''},
+   {n:'Tecido',q:kg?n1(kg)+' kg':nR?n0(nR)+' rolos':'—',done:true,p:pg(g&&g.tecAb,g&&g.c.tecido>0),tap:dono&&g.c.tecido>0?`onclick="tecPagoTog('${jq(l.lote)}',event)"`:''},
    {n:'Corte',q:t.tot?n0(t.tot)+' pç':'—',done:t.tot>0,p:pg(g&&g.corteAb,g&&g.c.corte>0)},
    {n:'Costura',q:n0(t.chegou)+'/'+n0(t.tot),done:fech,p:pg(g&&g.cosAb,g&&g.temCos)},
    {n:'Entregue',q:fech?dbr(t.ult):'falta '+n0(Math.max(0,t.tot-t.chegou)),done:fech,p:''}];
@@ -1054,7 +1055,7 @@ function etapasHTML(l){const t=etapaLote(l);
   const parado=t.ult&&t.est<4?difDias(hoje(),t.ult):0;
   h+=`<div class="mut" style="font-size:12px">${t.real?'Contagem real do corte':'Peças pelo risco (folhas × encaixe)'}${t.est<4&&parado>=3?` · <span style="color:var(--warn)">parado há ${parado} dias</span>`:''}${t.def?` · <span style="color:var(--bad)">${n0(t.def)} defeito</span>`:''}</div>`;
   const O=Object.entries(t.ofs);if(O.length)h+=`<div style="margin-top:6px">${O.map(([n,o])=>`<div class="row sp" style="font-size:13px;margin:3px 0"><span>🏭 ${esc(n)}</span><span>${n0(o.env)} enviadas · ${n0(o.che)} chegaram${o.env>o.che?` · <b style="color:var(--warn)">faltam ${n0(o.env-o.che)}</b>`:''}</span></div>`).join('')}</div>`;
-  if(t.est<4)h+=`<div class="grid2" style="margin-top:8px">${t.faltaEnviar>0?`<button class="btn sec" style="margin:0" onclick="fEnvio('${esc(l.lote)}')">🚚 Enviar p/ oficina${t.enviado?` (${n0(t.faltaEnviar)})`:''}</button>`:'<span></span>'}<button class="btn sec" style="margin:0" onclick="fReal('${esc(l.lote)}')">✂️ Contagem real</button></div>`;
+  if(t.est<4)h+=`<div class="grid2" style="margin-top:8px">${t.faltaEnviar>0?`<button class="btn sec" style="margin:0" onclick="fEnvio('${jq(l.lote)}')">🚚 Enviar p/ oficina${t.enviado?` (${n0(t.faltaEnviar)})`:''}</button>`:'<span></span>'}<button class="btn sec" style="margin:0" onclick="fReal('${jq(l.lote)}')">✂️ Contagem real</button></div>`;
   return h}
 /* envio por encaixe (17/12/2026): o Manuel diz quantos encaixes de cada tamanho vão (ex.: 4 R1 e 3 R3) e o app calcula as peças de cada cor pela contagem do corte */
 function envEnc(l){const enc=l.encaixe||{},K=Object.keys(enc).filter(k=>+enc[k]>0);if(!K.length)return null;
@@ -1070,11 +1071,11 @@ function envCalc(lote){const l=D.producao.lotes.find(x=>x.lote===lote),E=envEnc(
   b.innerHTML=`<div class="card" style="padding:10px 12px;margin-top:8px"><div class="row sp" style="font-weight:800"><span>Vão para a oficina</span><span>${n0(Math.round(tot))} peças</span></div>${E.C.filter(c=>cor[c]>0).map(c=>`<div class="row sp" style="font-size:13.5px;margin-top:3px"><span><span class="dot" style="background:${COR_HEX[c]}"></span> ${esc(c)}</span><span>${n0(Math.round(cor[c]))}</span></div>`).join('')}<div class="mut" style="font-size:12px;margin-top:6px">${esc(rest)}</div></div>`;
   $('#vpc').value=Math.round(tot);$('#vpc').dataset.enc='Encaixes '+sel.join(', ')+' · '+E.C.filter(c=>cor[c]>0).map(c=>c+' '+Math.round(cor[c])).join(', ')}
 function fEnvio(lote){const l=D.producao.lotes.find(x=>x.lote===lote),t=etapaLote(l),ofs=ofTodas(),E=envEnc(l);
-  const encH=E?`<div class="k" style="margin-top:12px">Quantos encaixes vão?</div><div class="mut" style="font-size:12px">O app conta as peças de cada cor pela contagem do corte.</div><div class="grid2" style="margin-top:6px">${E.K.map((k,i)=>`<div><label>${esc(encNome(k))} · faltam ${Math.max(0,+E.enc[k]-E.ja[k])} de ${+E.enc[k]}</label><input id="venc${i}" inputmode="numeric" placeholder="0" oninput="envCalc('${esc(lote)}')"></div>`).join('')}</div><div id="vencr"></div>`:'';
+  const encH=E?`<div class="k" style="margin-top:12px">Quantos encaixes vão?</div><div class="mut" style="font-size:12px">O app conta as peças de cada cor pela contagem do corte.</div><div class="grid2" style="margin-top:6px">${E.K.map((k,i)=>`<div><label>${esc(encNome(k))} · faltam ${Math.max(0,+E.enc[k]-E.ja[k])} de ${+E.enc[k]}</label><input id="venc${i}" inputmode="numeric" placeholder="0" oninput="envCalc('${jq(lote)}')"></div>`).join('')}</div><div id="vencr"></div>`:'';
   open_(`<h2>Enviar ${esc(LN(lote))} para a oficina</h2><div class="grid2"><div><label>Data</label><input id="vdata" type="date" value="${hoje()}"></div><div><label>Peças</label><input id="vpc" inputmode="numeric" value="${E?'':(t.faltaEnviar||'')}" oninput="this.dataset.enc=''"></div></div>
   <label>Oficina</label>${ofs.length?`<select id="vofi">${ofs.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:'<input id="vofi" placeholder="ex: Vladimir">'}${encH}
   <div class="mut" style="font-size:12px;margin-top:6px">${n0(t.tot)} peças cortadas · ${n0(t.enviado)} já enviadas. Se dividir entre oficinas, lance um envio para cada uma.</div>
-  <label>Observação</label><input id="vobs"><button class="btn" onclick="sEnvio('${esc(lote)}')">Salvar envio</button>`)}
+  <label>Observação</label><input id="vobs"><button class="btn" onclick="sEnvio('${jq(lote)}')">Salvar envio</button>`)}
 function sEnvio(lote){const ex=($('#vpc').dataset||{}).enc||'',ob=val('vobs');const P={lote,data:val('vdata'),oficina:val('vofi'),pecas:Math.round(num(val('vpc'))),obs:[ex,ob].filter(Boolean).join(' · ')};if(!P.pecas)return toast('Informe as peças ou os encaixes');if(!P.oficina)return toast('Escolha a oficina');
   acao('novoEnvio',P,()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});(e.envios[lote]=e.envios[lote]||[]).push({linha:0,data:P.data,oficina:P.oficina,pecas:P.pecas,obs:P.obs})})}
 // grade de contagem real: linhas = modelo/tamanho do encaixe, colunas = cores com folhas
@@ -1085,7 +1086,7 @@ function gradeReal(enc,folhas,ex){const L=Object.keys(enc).filter(k=>enc[k]),C=C
 function leReal(){return [...document.querySelectorAll('.rqi')].map(i=>{const [m,t]=i.dataset.k.split(' ');return{modelo:m,tam:TAMF(t),cor:i.dataset.c,qtd:Math.round(num(i.value))}}).filter(x=>x.qtd>0)}
 function montaReal(){const enc=ltEnc('lm'),folhas={};CORES.forEach(c=>folhas[c]=num(val('lf_'+c)));$('#lreal').innerHTML=gradeReal(enc,folhas)}
 function fReal(lote){const l=D.producao.lotes.find(x=>x.lote===lote);
-  open_(`<h2>Contagem real · ${esc(LN(lote))}</h2>${gradeReal(l.encaixe,l.folhas,ETP().real[lote])}<button class="btn" onclick="sReal('${esc(lote)}')">Salvar contagem</button>`)}
+  open_(`<h2>Contagem real · ${esc(LN(lote))}</h2>${gradeReal(l.encaixe,l.folhas,ETP().real[lote])}<button class="btn" onclick="sReal('${jq(lote)}')">Salvar contagem</button>`)}
 function sReal(lote){const R=leReal();if(!R.length)return toast('Informe as peças');
   acao('corteReal',{lote,real:R},()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});e.real[lote]=R;const l=D.producao.lotes.find(x=>x.lote===lote);if(l){l.totalCortadas=R.reduce((s,x)=>s+x.qtd,0)}})}
 function marcaDesc(){const R={};CORES.forEach(c=>R[c]=0);document.querySelectorAll('.ldesc:checked').forEach(i=>{const x=(D.descanso||[]).find(y=>y.linha===+i.value);if(x)CORES.forEach(c=>R[c]+=+x.rolos[c]||0)});CORES.forEach(c=>{$('#lr_'+c).value=R[c]||''})}
@@ -1271,7 +1272,7 @@ function fOficinaNova(){open_(`<h2>Adicionar oficina</h2><label>Nome da oficina<
 function sOficinaNova(){const n=val('ofnome').trim().replace(/\s+/g,' ');if(!n)return toast('Informe o nome');if(ofTodas().some(x=>x.toLowerCase()===n.toLowerCase()))return toast('Essa oficina já existe');
   const nomes=[...((PAPP().ofics||{}).nomes||[]),n];acao('oficinaAdd',{nome:n},()=>{(D.entregas.oficinas=D.entregas.oficinas||[]).push(n)});prodSet('ofics',{nomes},n+' adicionada')}
 function ofLinhas(){const dono=D.user.dono;return ofNomes().map(n=>({n,r:ofResumo(n)})).sort((a,b)=>b.r.falta-a.r.falta).map(({n,r})=>
-  `<button class="todo" onclick="OFN='${esc(n)}';ir('oficina')"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${r.lotes.filter(x=>x.falta).map(x=>esc(LN(x.l.lote))+': '+n0(x.falta)+' peças').join(' · ')||'Nada com ela'}<br>${n0(r.lotes.reduce((t,x)=>t+(+x.ch||0),0))} peças entregues</small></span><span class="ar">›</span></button>`).join('')}
+  `<button class="todo" onclick="OFN='${jq(n)}';ir('oficina')"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${r.lotes.filter(x=>x.falta).map(x=>esc(LN(x.l.lote))+': '+n0(x.falta)+' peças').join(' · ')||'Nada com ela'}<br>${n0(r.lotes.reduce((t,x)=>t+(+x.ch||0),0))} peças entregues</small></span><span class="ar">›</span></button>`).join('')}
 let OFN='';
 function vOficina(){const nome=OFN,dono=D.user.dono;if(!nome)return vOficinas();const r=ofResumo(nome),R=ETP().real||{};
   let h=`<div class="hero"><div class="hl">${esc(nome)}</div><div class="num">${n0(r.falta)}</div><div class="sub">peças da Logari com ela${thHero(nome)}${dono?` · Logari a pagar nesta semana ${brl(r.semVal)}`:''}</div></div>`;
@@ -1346,7 +1347,7 @@ async function tecPool(force){if(!force&&TECP.lista&&Date.now()-TECP.t<120000)re
   try{TECP.lista=await tecLogari();TECP.err='';TECP.t=Date.now();try{localStorage.setItem('prd_tecpool',JSON.stringify({lista:TECP.lista,t:TECP.t,ret:TECP.ret,kgRolo:TECP.kgRolo,custoKg:TECP.custoKg}))}catch(e){}}catch(e){TECP.err=e.message}
   if(TAB==='tecido'||TAB==='descanso'||TAB==='planejar'||TAB==='financeiro')render();return TECP.lista||[]}
 const MESN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-function tecRet(){if(!TECP.ret)return null;const m=new Date().toISOString().slice(0,7),L=TECP.ret.filter(r=>String(r.data||'').slice(0,7)===m),kr=TECP.kgRolo||19.3,ck=TECP.custoKg||28.5;let val=0,rol=0,est=false;L.forEach(r=>{rol+=r.rolos;const kg=r.kg||(est=true,r.rolos*kr);val+=kg*ck});return {val:Math.round(val*100)/100,rolos:rol,est,kgRolo:kr,mes:MESN[+m.slice(5,7)-1]}}
+function tecRet(){if(!TECP.ret)return null;const m=hoje().slice(0,7),L=TECP.ret.filter(r=>String(r.data||'').slice(0,7)===m),kr=TECP.kgRolo||19.3,ck=TECP.custoKg||28.5;let val=0,rol=0,est=false;L.forEach(r=>{rol+=r.rolos;const kg=r.kg||(est=true,r.rolos*kr);val+=kg*ck});return {val:Math.round(val*100)/100,rolos:rol,est,kgRolo:kr,mes:MESN[+m.slice(5,7)-1]}}
 const corPeca=c=>{const x=String(c||'').trim().toLowerCase();if(/marinho|azul/.test(x))return 'Azul';if(/preto/.test(x))return 'Preto';if(/marrom/.test(x))return 'Marrom';if(/branco/.test(x))return 'Branco';return ''};
 function enfestos(){return Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>Object.assign({id:k,rolos:[]},PAPP()[k]))}
 function tecRolos(semSandel){const u=rolosTecUsados();enfestos().forEach(e=>{if(!e.lote&&!e.cancel)(e.rolos||[]).forEach(r=>{if(!u[r.k])u[r.k]='enfesto '+(MODN[e.modelo]||e.modelo)})});
@@ -1435,7 +1436,7 @@ function rolosTecUsados(exceto){const u={};D.producao.lotes.forEach(l=>{if(l.lot
 function tecLivreCor(){const o={};CORES.forEach(c=>o[c]=0);tecRolos().forEach(r=>{const c=corPeca(r.cor);if(!r.uso&&c)o[c]++});return o}
 function rolosTecLinha(l){const R=LP(l.lote).rolosTec||[],kg=R.reduce((s,r)=>s+(+r.kg||0),0);
   const cor={};R.forEach(r=>cor[r.cor]=(cor[r.cor]||0)+1);
-  return `<button class="btn sec" style="margin:8px 0 0;padding:9px;font-size:13px" onclick="fRolosTec('${esc(l.lote)}')">🧵 ${R.length?`Rolos do app Tecido: ${R.length} (${n1(kg)} kg) · alterar`:'Escolher rolos do app Tecido'}</button>${R.length?`<div class="mut" style="font-size:12px;margin-top:3px">${Object.entries(cor).map(([c,n])=>esc(c)+' '+n).join(' · ')}</div>`:''}`}
+  return `<button class="btn sec" style="margin:8px 0 0;padding:9px;font-size:13px" onclick="fRolosTec('${jq(l.lote)}')">🧵 ${R.length?`Rolos do app Tecido: ${R.length} (${n1(kg)} kg) · alterar`:'Escolher rolos do app Tecido'}</button>${R.length?`<div class="mut" style="font-size:12px;margin-top:3px">${Object.entries(cor).map(([c,n])=>esc(c)+' '+n).join(' · ')}</div>`:''}`}
 let RT_C=[],RT_S=new Set();
 async function fRolosTec(lote){toast('Buscando rolos no app Tecido…');
   try{RT_C=await tecLogari()}catch(e){return toast(e.message)}
@@ -1444,7 +1445,7 @@ async function fRolosTec(lote){toast('Buscando rolos no app Tecido…');
   open_(`<h2>Rolos do app Tecido · ${esc(LN(lote))}</h2><p class="mut" style="font-size:13px">Marque os rolos usados neste corte. O tecido do lote passa a ser a soma deles, ao preço de custo.</p>
   ${RT_C.map(v=>`<div class="card" style="padding:10px"><div class="row sp" style="font-size:13px"><b>LOGARI · ${dbr(v.data)}</b><span class="mut">${brl(+v.precoKg||0)}/kg · ${(v.rolos||[]).length} rolos</span></div>
   <div class="rtgrid">${(v.rolos||[]).map((r,i)=>{const k=key(v,i),em=us[k];return `<label class="rt ${em?'off':''}"><input type="checkbox" data-rt="${esc(k)}" ${RT_S.has(k)?'checked':''} ${em?'disabled':''} onchange="rtMarca(this)"><b>${esc(r.cor)}</b><span>${n1(+r.kg||0)} kg</span>${em?`<small>em ${esc(em)}</small>`:''}</label>`}).join('')}</div></div>`).join('')}
-  <div class="card" id="rtsum" style="font-size:14px"></div><button class="btn" onclick="sRolosTec('${esc(lote)}')">Salvar rolos</button>`);rtSoma()}
+  <div class="card" id="rtsum" style="font-size:14px"></div><button class="btn" onclick="sRolosTec('${jq(lote)}')">Salvar rolos</button>`);rtSoma()}
 function rtMarca(c){c.checked?RT_S.add(c.dataset.rt):RT_S.delete(c.dataset.rt);rtSoma()}
 function rtLista(){const L=[];RT_C.forEach(v=>(v.rolos||[]).forEach((r,i)=>{const k=v.aba+'|'+v.linha+'|'+i;if(RT_S.has(k))L.push({k,cor:r.cor,kg:+r.kg||0,precoKg:+v.precoKg||0,compra:v.data})}));return L}
 function rtSoma(){const L=rtLista(),kg=L.reduce((s,r)=>s+r.kg,0),v=L.reduce((s,r)=>s+r.kg*r.precoKg,0),e=$('#rtsum');if(e)e.innerHTML=L.length?`<b>${L.length} rolos · ${n1(kg)} kg</b> · ${brl(v)} de tecido neste lote`:'<span class="mut">Toque nos rolos usados neste lote.</span>'}
@@ -1458,8 +1459,8 @@ function fechadoL(l){return etapaLote(l).est>=4}
 function prazoDe(l){return LP(l.lote).prazo||(l.data?addDias(l.data,CFGP().prazoDias):'')}
 function prazoHTML(l){if(fechadoL(l))return '';const p=prazoDe(l);if(!p)return '';const d=difDias(p,hoje());
   const cor=d<0?'var(--bad)':d<=2?'var(--warn)':'var(--mut)',tx=d<0?`atrasado ${-d} dia${d===-1?'':'s'}`:d===0?'vence hoje':`faltam ${d} dia${d===1?'':'s'}`;
-  return `<div class="row sp" style="font-size:13px;margin-top:4px"><span>Prazo ${dbr(p)} · <b style="color:${cor}">${tx}</b></span><button class="lk" onclick="fPrazo('${esc(l.lote)}')">alterar</button></div>`}
-function fPrazo(lote){open_(`<h2>Prazo do ${esc(LN(lote))}</h2><label>Data em que tudo deve chegar da oficina</label><input id="pzd" type="date" value="${prazoDe(D.producao.lotes.find(x=>x.lote===lote))}"><button class="btn" onclick="sPrazo('${esc(lote)}')">Salvar prazo</button>`)}
+  return `<div class="row sp" style="font-size:13px;margin-top:4px"><span>Prazo ${dbr(p)} · <b style="color:${cor}">${tx}</b></span><button class="lk" onclick="fPrazo('${jq(l.lote)}')">alterar</button></div>`}
+function fPrazo(lote){open_(`<h2>Prazo do ${esc(LN(lote))}</h2><label>Data em que tudo deve chegar da oficina</label><input id="pzd" type="date" value="${prazoDe(D.producao.lotes.find(x=>x.lote===lote))}"><button class="btn" onclick="sPrazo('${jq(lote)}')">Salvar prazo</button>`)}
 function sPrazo(lote){const v=val('pzd');if(!v)return toast('Escolha a data');prodSet(lote,Object.assign({},LP(lote),{prazo:v}),'Prazo salvo')}
 
 /* custos de um lote */
@@ -1476,7 +1477,7 @@ function custoL(l){const x=LP(l.lote),pc=pecasL(l),un=x.corteUn!=null&&x.corteUn
   const fx=CUSTO_FIXO,fixoUn=fx.etiqueta+fx.embalagem+fx.frete,fixo=fixoUn*pc;
   const tot=tecido+corte+(cosEst?cosUn*pc:costura)+serv+fixo,base=pc;
   return{pc,un,tecido,tecEst,corte,costura:cosEst?cosUn*pc:costura,cosEst,serv,fixo,fixoUn,tot,boas,base,cosUn,porPeca:pc?(tecido+corte+serv)/pc+cosUn+fixoUn:0}}
-function custoLinha(l){const c=custoL(l);if(!c.tot)return '';return `<div class="row sp" style="font-size:13px;margin-top:2px"><span class="mut">Custo ${brl(c.tot)}</span><button class="lk" onclick="fCustoLote('${esc(l.lote)}')"><b>${brl(c.porPeca)}</b>/peça ›</button></div>`}
+function custoLinha(l){const c=custoL(l);if(!c.tot)return '';return `<div class="row sp" style="font-size:13px;margin-top:2px"><span class="mut">Custo ${brl(c.tot)}</span><button class="lk" onclick="fCustoLote('${jq(l.lote)}')"><b>${brl(c.porPeca)}</b>/peça ›</button></div>`}
 function fCustoLote(lote){const l=D.producao.lotes.find(x=>x.lote===lote),c=custoL(l),x=LP(lote);
   const ln=(a,v,sub,un)=>`<tr><td>${a}${sub?`<div class="mut" style="font-size:11.5px">${sub}</div>`:''}</td><td>${brl(v)}</td><td class="mut">${un!=null?brl(un):c.pc?brl(v/c.pc):'—'}</td></tr>`;
   open_(`<h2>Custo do ${esc(LN(lote))}</h2><table><tr><th></th><th>Total</th><th>Por peça</th></tr>
@@ -1484,7 +1485,7 @@ function fCustoLote(lote){const l=D.producao.lotes.find(x=>x.lote===lote),c=cust
   <tr><td><b>Total</b></td><td><b>${brl(c.tot)}</b></td><td><b>${brl(c.porPeca)}</b></td></tr></table>
   <div class="mut" style="font-size:12px;margin-top:6px">Tecido, corte e serviços divididos pelas ${n0(c.pc)} peças cortadas; costura pelo valor por peça já entregue.${c.boas<c.pc?` O total sobe conforme a oficina entrega (faltam ${n0(c.pc-c.boas)}).`:''}</div>
   <div class="grid2" style="margin-top:6px"><div><label>Valor do tecido R$</label><input id="ctec" inputmode="decimal" value="${x.tecido!=null&&x.tecido!==''?x.tecido:(l.valorTecido||'')}"></div><div><label>Corte R$ por peça</label><input id="cun" inputmode="decimal" value="${String(c.un).replace('.',',')}"></div></div>
-  <button class="btn" onclick="sCustoLote('${esc(lote)}')">Salvar</button><button class="btn sec" onclick="close_();fServico('','${esc(lote)}')">+ Serviço ou insumo deste lote</button>`)}
+  <button class="btn" onclick="sCustoLote('${jq(lote)}')">Salvar</button><button class="btn sec" onclick="close_();fServico('','${jq(lote)}')">+ Serviço ou insumo deste lote</button>`)}
 function sCustoLote(lote){const d=Object.assign({},LP(lote));d.tecido=val('ctec').trim()===''?'':num(val('ctec'));d.corteUn=num(val('cun'));prodSet(lote,d,'Custos do '+lote+' salvos')}
 
 /* corte: devido x pago */
@@ -1553,7 +1554,7 @@ function vFinanceiro(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';
   h+=`<div class="sec-t"><span>Custo por peça dos últimos lotes</span><button onclick="ir('custos')">ver todos</button></div><div class="card">${tabCustos(D.producao.lotes.slice(-5))}</div>`;
   return h}
 function tabCustos(L){if(!L.length)return '<p class="mut" style="margin:0">Nenhum lote.</p>';
-  return `<table><tr><th>Lote</th><th>Peças</th><th>Total</th><th>R$/pç</th></tr>${L.slice().reverse().map(l=>{const c=custoL(l);return `<tr onclick="fCustoLote('${esc(l.lote)}')"><td><b>${esc(LN(l.lote))}</b> <span class="mut" style="font-size:11px">${dbr(l.data)}</span></td><td>${n0(c.base)}</td><td>${brl(c.tot)}</td><td><b>${c.tot?brl(c.porPeca):'—'}</b></td></tr>`}).join('')}</table><div class="mut" style="font-size:11.5px;margin-top:6px">Toque num lote para ver tecido, corte, costura e serviços.</div>`}
+  return `<table><tr><th>Lote</th><th>Peças</th><th>Total</th><th>R$/pç</th></tr>${L.slice().reverse().map(l=>{const c=custoL(l);return `<tr onclick="fCustoLote('${jq(l.lote)}')"><td><b>${esc(LN(l.lote))}</b> <span class="mut" style="font-size:11px">${dbr(l.data)}</span></td><td>${n0(c.base)}</td><td>${brl(c.tot)}</td><td><b>${c.tot?brl(c.porPeca):'—'}</b></td></tr>`}).join('')}</table><div class="mut" style="font-size:11.5px;margin-top:6px">Toque num lote para ver tecido, corte, costura e serviços.</div>`}
 function vCustos(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';const L=D.producao.lotes.filter(l=>custoL(l).pc),tot=L.reduce((s,l)=>{const c=custoL(l);return s+c.porPeca*c.pc},0),pc=L.reduce((s,l)=>s+custoL(l).pc,0);
   return `<div class="card"><div class="k">Custo médio por peça</div><div class="big">${pc?brl(tot/pc):'—'}</div><div class="mut" style="font-size:13px">${n0(pc)} peças em ${L.length} lote${L.length===1?'':'s'}</div></div><div class="card">${tabCustos(L)}</div>`}
 function vConfigP(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';const c=CFGP();
@@ -1869,11 +1870,11 @@ function vPagOf(n){const o=pagPorOf()[n]||{pagar:0,total:0,novo:0,novoPc:0,dias:
   if(!tem&&!o.novo)h+='<p class="mut">Nenhuma entrega desta oficina na planilha.</p>';
   return h}
 async function pagEnviar(p,desfaz){sync(true,'salvando');try{const r=await call('pagSet',p,true);D.pagamento=r.pagamento;store(CK(),JSON.stringify(D));toast('Salvo na planilha')}catch(e){desfaz();toast('Erro: '+e.message)}finally{sync(false);render()}}
-async function pagTog(i,t,j){const b=D.pagamento[i],x=t==='o'?b.oficinas[j]:b.entregas[j],campo=t==='o'?'pago':'conf',c=t==='o'?x.cPago:x.cConf,velho=x[campo];
+async function pagTog(i,t,j){if(CARR){toast('Atualizando, toque de novo');return}const P0=D.pagamento,b=P0[i],x=t==='o'?b.oficinas[j]:b.entregas[j],campo=t==='o'?'pago':'conf',c=t==='o'?x.cPago:x.cConf,velho=x[campo];
   if(t==='o'&&!velho&&!await pergunta(`Marcar ${x.oficina} como pago (${brl(x.apagar)})?`,'Marcar como pago'))return;
   if(t==='o'&&velho&&!await pergunta(`Desmarcar o pagamento de ${x.oficina}?`,'Desmarcar',true))return;
-  x[campo]=!velho;render();pagEnviar({campo,r:x.r,c,valor:!velho,desc:(x.oficina||'')+' '+(b.periodo||'')},()=>{x[campo]=velho})}
-async function pagVale(i,j){const e=D.pagamento[i].entregas[j],v=await pedeValor(`Vale para a entrega de ${dbr(e.data)} (${e.oficina}). Deixe vazio para tirar.`,e.vale||'');if(v===null)return;const velho=e.vale;e.vale=num(v);render();pagEnviar({campo:'vale',r:e.r,c:e.cVale,valor:e.vale},()=>{e.vale=velho})}
+  if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}x[campo]=!velho;render();pagEnviar({campo,r:x.r,c,valor:!velho,desc:(x.oficina||'')+' '+(b.periodo||''),oficina:x.oficina||'',periodo:b.periodo||''},()=>{x[campo]=velho})}
+async function pagVale(i,j){if(CARR){toast('Atualizando, toque de novo');return}const P0=D.pagamento,b=P0[i],e=b.entregas[j],v=await pedeValor(`Vale para a entrega de ${dbr(e.data)} (${e.oficina}). Deixe vazio para tirar.`,e.vale||'');if(v===null)return;if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}const velho=e.vale;e.vale=num(v);render();pagEnviar({campo:'vale',r:e.r,c:e.cVale,valor:e.vale,oficina:e.oficina||'',periodo:b.periodo||''},()=>{e.vale=velho})}
 
 
 // ---------- BUSCA + AJUSTE (Estoque) ----------
@@ -2056,7 +2057,7 @@ function vTecido(){
 
 // ---------- USUÁRIOS + HISTÓRICO (dono) ----------
 function vUsuarios(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';
-  return `<button class="btn" style="margin:0 0 12px" onclick="fUsuario()">+ Nova pessoa</button>`+(D.usuarios||[]).map(u=>`<div class="card"><div class="row sp"><span><b style="font:800 17px var(--serif)">${esc(u.nome)}</b><div class="mut" style="font-size:12px">${u.perfil==='dono'?'Dono — vê tudo':'Equipe — sem custos e pagamentos'}</div></span><span><button class="tog" onclick="this.textContent='${esc(u.pin)}'">PIN ••••</button> <button class="tog" style="min-width:0" onclick="fUsuario(${u.linha})">Editar</button></span></div></div>`).join('')}
+  return `<button class="btn" style="margin:0 0 12px" onclick="fUsuario()">+ Nova pessoa</button>`+(D.usuarios||[]).map(u=>`<div class="card"><div class="row sp"><span><b style="font:800 17px var(--serif)">${esc(u.nome)}</b><div class="mut" style="font-size:12px">${u.perfil==='dono'?'Dono — vê tudo':'Equipe — sem custos e pagamentos'}</div></span><span><button class="tog" onclick="this.textContent='${jq(u.pin)}'">PIN ••••</button> <button class="tog" style="min-width:0" onclick="fUsuario(${u.linha})">Editar</button></span></div></div>`).join('')}
 function fUsuario(linha){const u=(D.usuarios||[]).find(x=>x.linha===linha)||{nome:'',pin:'',perfil:'equipe'};
   open_(`<h2>${linha?'Editar':'Nova'} pessoa</h2><label>Nome</label><input id="un" value="${esc(u.nome)}"><label>PIN (4 a 8 números)</label><input id="up" inputmode="numeric" value="${esc(u.pin)}">
   <label>Perfil</label><select id="upf"><option value="equipe" ${u.perfil!=='dono'?'selected':''}>Equipe</option><option value="dono" ${u.perfil==='dono'?'selected':''}>Dono</option></select>
@@ -2065,7 +2066,7 @@ function fUsuario(linha){const u=(D.usuarios||[]).find(x=>x.linha===linha)||{nom
 let HU='';
 function vHistorico(){if(!D.user.dono)return '<p class="mut">Sem acesso.</p>';const L=D.log||[],us=[...new Set(L.map(x=>x[1]))];
   const f=L.filter(x=>!HU||x[1]===HU);
-  return `<div class="chips"><button class="${!HU?'on':''}" onclick="HU='';render()">Todos</button>${us.map(u=>`<button class="${HU===u?'on':''}" onclick="HU='${esc(u)}';render()">${esc(u)}</button>`).join('')}</div>`+
+  return `<div class="chips"><button class="${!HU?'on':''}" onclick="HU='';render()">Todos</button>${us.map(u=>`<button class="${HU===u?'on':''}" onclick="HU='${jq(u)}';render()">${esc(u)}</button>`).join('')}</div>`+
   (f.length?f.map(x=>`<div class="al"><b>${esc(x[2])} <span class="mut" style="font-weight:400">· ${esc(x[1])}</span></b><span>${dbr(x[0].slice(0,10))} ${x[0].slice(11)} — ${esc(x[3])}</span></div>`).join(''):'<p class="mut">Nada registrado ainda. A partir de agora todo lançamento feito pelo app aparece aqui.</p>')}
 
 
@@ -2310,9 +2311,10 @@ function histHTML(){
 /* pagamento: vale maior que a produção vira "adiantado", não desconta do em aberto */
 /* a pagar por oficina: fechamentos em aberto da planilha (com vales e adiantamentos) + entregas que ainda não entraram em nenhum fechamento */
 function pagPorOf(){const R={},of=n=>R[n]=R[n]||{bloco:0,novoPc:0,novo:0,dias:[]},ult={};
-  (D.pagamento||[]).forEach(b=>{(b.entregas||[]).forEach(e=>{if(e.oficina&&e.data&&(!ult[e.oficina]||e.data>ult[e.oficina]))ult[e.oficina]=e.data});
+  (D.pagamento||[]).forEach(b=>{(b.entregas||[]).forEach(e=>{const k=norm(e.oficina);if(k&&e.data&&(!ult[k]||e.data>ult[k]))ult[k]=e.data});
     (b.oficinas||[]).filter(o=>!o.pago&&o.oficina).forEach(o=>{of(o.oficina).bloco+=+o.apagar||0})});
-  (D.entregas&&D.entregas.itens||[]).forEach(e=>{if(!e.oficina||e.pend||!ult[e.oficina]||e.data<=ult[e.oficina])return;const o=of(e.oficina);o.novoPc+=+e.boas||0;o.novo+=+e.valor||0;if(!o.dias.includes(e.data))o.dias.push(e.data)});
+  const ini0=(D.pagamento||[]).map(b=>{const f=fimSemana(b);return b.inicio||(f?addDias(f,-6):'')}).filter(Boolean).sort()[0]||'';
+  (D.entregas&&D.entregas.itens||[]).forEach(e=>{const u=e.oficina&&ult[norm(e.oficina)];if(!e.oficina||e.pend||(u?e.data<=u:(!ini0||e.data<ini0)))return;const o=of(e.oficina);o.novoPc+=+e.boas||0;o.novo+=+e.valor||0;if(!o.dias.includes(e.data))o.dias.push(e.data)});
   Object.values(R).forEach(o=>{o.total=Math.round((o.bloco+o.novo)*100)/100;o.pagar=Math.max(0,o.total)});return R}
 function pagAberto(){return Object.values(pagPorOf()).reduce((s,o)=>s+o.pagar,0)}
 function pagAdiant(){const L=[];(D.pagamento||[]).forEach(b=>(b.oficinas||[]).forEach(o=>{if(!o.pago&&(o.apagar||0)<0)L.push({of:o.oficina,v:-o.apagar,per:b.periodo})}));return L}
@@ -2364,19 +2366,19 @@ function vSeguranca(){
   h+=`<div class="sec-t"><span>Pessoas</span><button onclick="fSegPessoa()">+ nova</button></div>`;
   if(!S.pessoas.length)h+=`<div class="card"><p class="mut" style="margin:0">Ninguém cadastrado ainda. Comece criando o seu acesso (marque Dono no Produção Logari).</p></div>`;
   S.pessoas.forEach(p=>{const apps=Object.entries(p.apps||{}).map(([k,v])=>esc(ap[k]||k)+' <span class="mut">('+esc(SEG_PERFIL[v]||v)+')</span>').join(' · ')||'<span class="mut">nenhum app</span>';
-    h+=`<button class="todo" onclick="fSegPessoa('${esc(p.id)}')"><span class="ic" style="background:var(--soft);color:${p.ativo?'var(--acc)':'var(--bad)'}">${p.ativo?'👤':'⛔'}</span><span class="tx"><b>${esc(p.nome)}${p.ativo?'':' · bloqueado'}</b><small>${apps}</small></span><span style="text-align:right;font-size:12px;color:var(--mut)">${p.aparelhos} celular${p.aparelhos===1?'':'es'}</span><span class="ar">›</span></button>`});
+    h+=`<button class="todo" onclick="fSegPessoa('${jq(p.id)}')"><span class="ic" style="background:var(--soft);color:${p.ativo?'var(--acc)':'var(--bad)'}">${p.ativo?'👤':'⛔'}</span><span class="tx"><b>${esc(p.nome)}${p.ativo?'':' · bloqueado'}</b><small>${apps}</small></span><span style="text-align:right;font-size:12px;color:var(--mut)">${p.aparelhos} celular${p.aparelhos===1?'':'es'}</span><span class="ar">›</span></button>`});
   h+=`<div class="sec-t" style="margin-top:16px"><span>Celulares conectados (${S.sessoes.length})</span><button onclick="SEG=null;render()">↻</button></div>`;
   if(!S.sessoes.length)h+=`<p class="mut" style="font-size:13px">Nenhum celular entrou com nome e senha ainda.</p>`;
-  S.sessoes.forEach(s=>{h+=`<div class="card" style="padding:10px 14px"><div class="row sp"><div><b>${esc(s.nome)}</b> <span class="mut" style="font-size:12px">· ${esc(s.appNome)}</span><div class="mut" style="font-size:12px;margin-top:2px">📱 ${esc(s.aparelho||'aparelho desconhecido')} · último acesso ${esc(segQuando(s.ultimo))}</div></div><button class="tog" style="color:var(--bad);border-color:var(--bad)" onclick="segDerrubar('${esc(s.id)}','${esc(s.nome)}')">Desconectar</button></div></div>`});
+  S.sessoes.forEach(s=>{h+=`<div class="card" style="padding:10px 14px"><div class="row sp"><div><b>${esc(s.nome)}</b> <span class="mut" style="font-size:12px">· ${esc(s.appNome)}</span><div class="mut" style="font-size:12px;margin-top:2px">📱 ${esc(s.aparelho||'aparelho desconhecido')} · último acesso ${esc(segQuando(s.ultimo))}</div></div><button class="tog" style="color:var(--bad);border-color:var(--bad)" onclick="segDerrubar('${jq(s.id)}','${jq(s.nome)}')">Desconectar</button></div></div>`});
   const LK=S.links||[];h+=`<div class="sec-t" style="margin-top:16px"><span>Links sem senha · Thaty e Ana (${LK.length})</span></div>`;
   if(!LK.length)h+=`<p class="mut" style="font-size:13px">Nenhum celular registrado ainda. Eles aparecem aqui na próxima vez que a Thaty ou a Ana abrirem o app.</p>`;
-  LK.forEach(l=>{h+=`<div class="card" style="padding:10px 14px${l.bloqueado?';border-color:var(--bad)':''}"><div class="row sp"><div><b>${esc(l.quem)}</b> <span class="mut" style="font-size:12px">· ${esc(l.appNome)}${l.bloqueado?' · <b style="color:var(--bad)">bloqueado</b>':''}</span><div class="mut" style="font-size:12px;margin-top:2px">📱 ${esc(l.aparelho||'aparelho desconhecido')} · último acesso ${esc(segQuando(l.ultimo))}</div></div><button class="tog" style="${l.bloqueado?'':'color:var(--bad);border-color:var(--bad)'}" onclick="segLink('${esc(l.id)}',${l.bloqueado},'${esc(l.quem)}')">${l.bloqueado?'Liberar':'Bloquear'}</button></div></div>`});
+  LK.forEach(l=>{h+=`<div class="card" style="padding:10px 14px${l.bloqueado?';border-color:var(--bad)':''}"><div class="row sp"><div><b>${esc(l.quem)}</b> <span class="mut" style="font-size:12px">· ${esc(l.appNome)}${l.bloqueado?' · <b style="color:var(--bad)">bloqueado</b>':''}</span><div class="mut" style="font-size:12px;margin-top:2px">📱 ${esc(l.aparelho||'aparelho desconhecido')} · último acesso ${esc(segQuando(l.ultimo))}</div></div><button class="tog" style="${l.bloqueado?'':'color:var(--bad);border-color:var(--bad)'}" onclick="segLink('${jq(l.id)}',${l.bloqueado},'${jq(l.quem)}')">${l.bloqueado?'Liberar':'Bloquear'}</button></div></div>`});
   h+=`<div class="sec-t" style="margin-top:16px"><span>PIN antigo</span></div><div class="card"><div class="row sp"><div style="font-size:13px">${S.pinAntigo?'<b>Ligado.</b> Quem ainda usa PIN continua entrando. Desligue depois que todo mundo tiver nome e senha.':'<b>Desligado.</b> Só entra quem tem nome e senha.'}</div><button class="tog" onclick="segPin(${!S.pinAntigo})">${S.pinAntigo?'Desligar':'Ligar'}</button></div></div>`;
   return h;
 }
 function fSegPessoa(id){const S=SEG,p=id?S.pessoas.find(x=>x.id===id):{nome:'',apps:{},ativo:true};if(!p)return;
   const linhas=S.apps.map(a=>`<div class="row sp" style="margin:6px 0"><span style="font-size:14px">${esc(a.nome)}</span><select id="sga_${a.id}" style="width:auto;min-width:120px"><option value="">Sem acesso</option>${a.perfis.map(v=>`<option value="${v}"${p.apps[a.id]===v?' selected':''}>${SEG_PERFIL[v]||v}</option>`).join('')}</select></div>`).join('');
-  open_(`<h2>${id?'Editar acesso':'Novo acesso'}</h2><label>Nome (é o que a pessoa digita para entrar)</label><input id="sgn" value="${esc(p.nome)}" autocapitalize="words"><label>${id?'Nova senha (deixe em branco para manter)':'Senha (mínimo 6 caracteres)'}</label><input id="sgs" type="text" autocomplete="off" placeholder="${id?'••••••':''}"><h3 style="margin:14px 0 4px">Apps que essa pessoa abre</h3>${linhas}${id?`<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="sgat" style="width:auto"${p.ativo?' checked':''}> Acesso liberado (desmarque para bloquear)</label>`:''}<button class="btn" onclick="segSalvar('${id||''}')">Salvar</button>${id&&p.aparelhos?`<button class="btn sec" style="color:var(--bad)" onclick="segDerrubarTodos('${esc(id)}','${esc(p.nome)}')">Desconectar todos os celulares de ${esc(p.nome)}</button>`:''}`)}
+  open_(`<h2>${id?'Editar acesso':'Novo acesso'}</h2><label>Nome (é o que a pessoa digita para entrar)</label><input id="sgn" value="${esc(p.nome)}" autocapitalize="words"><label>${id?'Nova senha (deixe em branco para manter)':'Senha (mínimo 6 caracteres)'}</label><input id="sgs" type="text" autocomplete="off" placeholder="${id?'••••••':''}"><h3 style="margin:14px 0 4px">Apps que essa pessoa abre</h3>${linhas}${id?`<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="sgat" style="width:auto"${p.ativo?' checked':''}> Acesso liberado (desmarque para bloquear)</label>`:''}<button class="btn" onclick="segSalvar('${id||''}')">Salvar</button>${id&&p.aparelhos?`<button class="btn sec" style="color:var(--bad)" onclick="segDerrubarTodos('${jq(id)}','${jq(p.nome)}')">Desconectar todos os celulares de ${esc(p.nome)}</button>`:''}`)}
 async function segSalvar(id){const apps={};SEG.apps.forEach(a=>{const v=$('#sga_'+a.id).value;if(v)apps[a.id]=v});
   const p={id:id||'',nome:$('#sgn').value.trim(),senha:$('#sgs').value,apps,ativo:id?$('#sgat').checked:true};
   try{const r=await call('segSalvar',p);SEG=r.data;close_();toast(r.msg);render()}catch(e){toast(e.message)}}
