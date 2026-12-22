@@ -716,7 +716,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();if(p&&typeof p==="object"&&!p.rid)p.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v70',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v71',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{painel:'estoque',receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={contagem:'mais',seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
@@ -913,7 +913,7 @@ function responde(t){
   // pagamento
   if(/devo|pagar|pagamento|paguei/.test(q)){
     if(!dono||!D.pagamento)return 'Pagamento só aparece para o dono.';
-    const L=[];D.pagamento.forEach((b,i)=>b.oficinas.forEach(o=>{if(!o.pago&&o.apagar)L.push(lnA(`${esc(o.oficina)} · ${esc(b.periodo)}`,`<b>${brl(o.apagar)}</b>`,`ir('pagamento')`))}));
+    const L=[];D.pagamento.forEach((b,i)=>b.oficinas.forEach(o=>{if(!o.pago&&o.apagar)L.push(lnA(`${esc(o.oficina)} · ${esc(b.periodo)}`,`<b>${brl(o.apagar-valeSem(b,o))}</b>`,`ir('pagamento')`))}));
     return L.length?`<h4>Falta pagar ${brl(pagAberto())}</h4>`+L.join('')+'<div class="mut" style="font-size:12px;margin-top:6px">Toque numa linha para abrir o Pagamento.</div>':'Nada em aberto com as oficinas. ✅';
   }
   // corte
@@ -1081,7 +1081,18 @@ function fEnvio(lote){const l=D.producao.lotes.find(x=>x.lote===lote),t=etapaLot
   <div class="mut" style="font-size:12px;margin-top:6px">${n0(t.tot)} peças cortadas · ${n0(t.enviado)} já enviadas. Se dividir entre oficinas, lance um envio para cada uma.</div>
   <label>Observação</label><input id="vobs"><button class="btn" onclick="sEnvio('${jq(lote)}')">Salvar envio</button>`)}
 function sEnvio(lote){const ex=($('#vpc').dataset||{}).enc||'',ob=val('vobs');const P={lote,data:val('vdata'),oficina:val('vofi'),pecas:Math.round(num(val('vpc'))),obs:[ex,ob].filter(Boolean).join(' · ')};if(!P.pecas)return toast('Informe as peças ou os encaixes');if(!P.oficina)return toast('Escolha a oficina');
-  acao('novoEnvio',P,()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});(e.envios[lote]=e.envios[lote]||[]).push({linha:0,data:P.data,oficina:P.oficina,pecas:P.pecas,obs:P.obs})})}
+  acao('novoEnvio',P,()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});(e.envios[lote]=e.envios[lote]||[]).push({linha:0,data:P.data,oficina:P.oficina,pecas:P.pecas,obs:P.obs})});envPronto(lote,P)}
+/* mensagem pronta do envio para a oficina (22/12/2026): 1 encaixe = 1 pacote (papagaio) com as folhas de todas as cores */
+function envMsg(lote,x){const l=D.producao.lotes.find(y=>y.lote===lote),E=l&&envEnc(l),m=String(x.obs||'').match(/Encaixes ([^·]*)/),S=[];
+  if(E&&m)m[1].split(',').forEach(p=>{const z=p.trim().match(/^(.+?)×(\d+)$/);if(z&&E.por[z[1]])S.push({k:z[1],n:+z[2]})});
+  let t=`*Entrega de corte · LOGARI*\nData: ${String(x.data||'').slice(0,10).split('-').reverse().join('/')}\nOficina: ${x.oficina}\nCorte: ${LN(lote).replace(/^Ret\b/,'Regata')}\n`;
+  if(!S.length)return t+`\n*Total: ${n0(x.pecas)} peças*`;
+  const cor={},np=S.reduce((a,o)=>a+o.n,0);let tot=0;
+  S.forEach(({k,n})=>{const C=E.C.filter(c=>E.por[k][c]>0),f=C.reduce((a,c)=>a+E.por[k][c],0),q=C.map(c=>[c,Math.round(E.por[k][c]*n)]),sb=q.reduce((a,v)=>a+v[1],0);tot+=sb;q.forEach(([c,v])=>cor[c]=(cor[c]||0)+v);
+    t+=`\n*${encNome(k).replace(/^Ret /,'Regata ')}*\n${n} papagaio${n===1?'':'s'} com ${n1(f).replace(/,0$/,'')} folhas cada (${C.map(c=>c+' '+n1(E.por[k][c]).replace(/,0$/,'')).join(', ')})\n${q.map(([c,v])=>'• '+c+': '+n0(v)).join('\n')}\nSubtotal: ${n0(sb)} peças\n`});
+  return t+`\n*Total por cor*\n${Object.entries(cor).map(([c,v])=>'• '+c+': '+n0(v)).join('\n')}\n\n*Total: ${np} papagaio${np===1?'':'s'} · ${n0(tot)} peças*`}
+const envZap=(lote,x,txt)=>`<a class="btn" style="margin:8px 0 0;text-align:center;text-decoration:none;background:#25d366!important;color:#08240f" href="https://wa.me/?text=${encodeURIComponent(envMsg(lote,x))}" target="_blank" rel="noopener">${esc(txt)}</a>`;
+function envPronto(lote,x){open_(`<h2>Envio salvo</h2><div class="card" style="white-space:pre-wrap;font-size:14px;margin-top:8px">${esc(envMsg(lote,x).replace(/\*/g,''))}</div>${envZap(lote,x,'Mandar no WhatsApp')}`)}
 // grade de contagem real: linhas = modelo/tamanho do encaixe, colunas = cores com folhas
 function gradeReal(enc,folhas,ex){const L=Object.keys(enc).filter(k=>enc[k]),C=CORES.filter(c=>folhas[c]);if(!L.length||!C.length)return '<p class="mut" style="font-size:12px">Preencha encaixe e folhas primeiro.</p>';
   const v=(k,c)=>{const [m,t]=k.split(' ');const r=(ex||[]).find(x=>x.modelo===m&&x.tam===TAMF(t)&&x.cor===c);return r?r.qtd:Math.round((folhas[c]||0)*(enc[k]||0))};
@@ -1278,6 +1289,7 @@ const ofExcl=n=>((PAPP().ofics||{}).excl||[]).some(x=>norm(x)===norm(n));
 async function ofExcluir(nome){const r=ofResumo(nome),o=pagPorOf()[nome]||{pagar:0},th=TH.d&&thResumo(nome),av=[];
   if(r.falta>0)av.push(n0(r.falta)+' peças da Logari que ainda estão com ela');
   if(o.pagar>0.005)av.push(brl(o.pagar)+' a pagar');
+  if(valeAb(nome)>0)av.push(brl(valeAb(nome))+' de vale a descontar');
   if(th&&th.falta>0)av.push(n0(th.falta)+' peças da Thaty');
   if(th&&th.ab>0.005)av.push(brl(th.ab)+' a pagar da Thaty');
   if(!await pergunta((av.length?'Atenção, '+nome+' ainda tem: '+av.join(', ')+'. ':'')+'Excluir '+nome+'? Ela sai das listas de oficinas. As entregas e os pagamentos antigos continuam guardados.','Excluir oficina',true))return;
@@ -1302,11 +1314,11 @@ function vOficina(){const nome=OFN,dono=D.user.dono;if(!nome)return vOficinas();
       const ls=Object.entries(rest);if(ls.length)cores=`<table style="margin-top:8px"><tr><th></th>${CORES.map(c=>`<th><span class="dot" style="background:${COR_HEX[c]}"></span></th>`).join('')}</tr>${ls.map(([k,v])=>`<tr><td>${esc(k)}</td>${CORES.map(c=>`<td style="${v[c]?'color:var(--warn);font-weight:700':''}">${n0(v[c]||0)}</td>`).join('')}</tr>`).join('')}</table>`}
     else cores=`<div class="mut" style="font-size:12px;margin-top:6px">Lote dividido com outra oficina: a quebra por cor fica no total do lote.</div>`;
     h+=`<div class="card"><div class="row sp"><b style="font:800 18px var(--serif);color:var(--acc)">${esc(LN(l.lote))}</b><b style="color:${x.falta?'var(--warn)':'var(--ok)'}">falta ${n0(x.falta)}</b></div>
-    <div class="mut" style="font-size:13px">Enviado ${n0(x.env)} · voltou ${n0(x.ch)}</div><div class="prog"><i style="width:${x.env?Math.min(100,x.ch/x.env*100):0}%"></i></div>${cores}</div>`});
+    <div class="mut" style="font-size:13px">Enviado ${n0(x.env)} · voltou ${n0(x.ch)}</div><div class="prog"><i style="width:${x.env?Math.min(100,x.ch/x.env*100):0}%"></i></div>${cores}${(ETP().envios[l.lote]||[]).filter(e=>e.oficina===nome).map(e=>envZap(l.lote,e,'WhatsApp · envio de '+dbr(e.data)+' ('+n0(e.pecas)+')')).join('')}</div>`});
   if(dono){h+=`<div class="sec-t"><span>Pagamento por semana</span><button onclick="ir('pagamento')">fechamentos</button></div><div class="card"><table><tr><th style="text-align:left">Semana</th><th>Peças</th><th>Valor</th><th>Situação</th></tr>`;
     const by={};r.E.forEach(e=>{const s=e.semana||segunda(e.data);const o=by[s]=by[s]||{pc:0,v:0};o.pc+=+e.boas||0;o.v+=+e.valor||0});
     Object.keys(by).sort().reverse().slice(0,6).forEach(s=>{const b=(D.pagamento||[]).find(p=>p.inicio===s),o=b&&b.oficinas.find(x=>x.oficina===nome);
-      const st=s===r.sem?'<span style="color:var(--warn)">paga no sábado</span>':o?(o.pago?'<span style="color:var(--ok)">pago ✓</span>':`<span style="color:#f07a55">a pagar ${brl(o.apagar)}</span>`):'<span class="mut">sem fechamento</span>';
+      const st=s===r.sem?'<span style="color:var(--warn)">paga no sábado</span>':o?(o.pago?'<span style="color:var(--ok)">pago ✓</span>':`<span style="color:#f07a55">a pagar ${brl(o.apagar-valeSem(b,o))}</span>`):'<span class="mut">sem fechamento</span>';
       h+=`<tr><td style="text-align:left">${dbr(s)} a ${dbr(addDias(s,5))}</td><td>${n0(by[s].pc)}</td><td>${brl(by[s].v)}</td><td style="font-size:12px">${st}</td></tr>`});
     h+=`</table><div class="mut" style="font-size:11.5px;margin-top:6px">Valor = peças boas × preço da costura. Vales ficam no fechamento da semana.</div></div>`}
   h+=thBloco(nome);
@@ -1783,7 +1795,7 @@ function alertas(){
   D.producao.lotes.forEach(l=>{if(l.pend||!l.falta||!l.data)return;const dd=difDias(H,l.data);if(dd>=15)L.push({n:dd>=25?3:2,t:`Lote ${LN(l.lote)} há ${dd} dias na oficina`,d:`Ainda faltam ${n0(l.falta)} de ${n0(l.totalCortadas)} peças`,go:"ir('producao')"})});
   const ini=addDias(H,-7),E=D.entregas.itens.filter(e=>e.data>=ini),b=E.reduce((s,e)=>s+e.boas,0),df=E.reduce((s,e)=>s+e.defeito,0);
   if(b+df>50&&df/(b+df)>0.03)L.push({n:2,t:`Defeito alto: ${n1(df/(b+df)*100)}% na semana`,d:`${n0(df)} com defeito em ${n0(b+df)} peças entregues`,go:"ir('entregas')"});
-  if(dono&&D.pagamento)D.pagamento.forEach(bk=>{const fim=fimSemana(bk);(bk.oficinas||[]).forEach(o=>{if(o.pago||!o.apagar)return;L.push({n:fim&&fim<H?3:1,t:`Pagar ${o.oficina}: ${brl(o.apagar)}`,d:`Semana ${bk.periodo}${fim&&fim<H?' — já fechou':''}`,go:"ir('pagamento')"})});
+  if(dono&&D.pagamento)D.pagamento.forEach(bk=>{const fim=fimSemana(bk);(bk.oficinas||[]).forEach(o=>{if(o.pago||!o.apagar||(o.apagar>0&&o.apagar-valeSem(bk,o)<0.005))return;L.push({n:fim&&fim<H?3:1,t:`Pagar ${o.oficina}: ${brl(o.apagar-valeSem(bk,o))}`,d:`Semana ${bk.periodo}${fim&&fim<H?' — já fechou':''}`,go:"ir('pagamento')"})});
     if(bk.tot.faltaconferir&&fim&&fim<H)L.push({n:2,t:`${n0(bk.tot.faltaconferir)} entrega(s) sem conferir`,d:`Semana ${bk.periodo}`,go:"ir('pagamento')"})});
   return L.sort((a,b)=>b.n-a.n);
 }
@@ -1878,7 +1890,7 @@ function vPagamento(){
   const PO=pagPorOf(),nomes=[...new Set(ofTodas().concat(Object.keys(PO)))].filter(n=>n&&!(ofExcl(n)&&Math.abs((PO[n]||{}).total||0)<0.005)&&n!=='-'&&!/^teste$/i.test(n));
   const nEnt=n=>(D.pagamento||[]).reduce((t,b)=>t+(b.entregas||[]).filter(e=>e.oficina===n&&(e.data||e.qtd)).length,0);
   let h0=`<div class="sec-t"><span>Escolha a oficina</span></div>`+nomes.map(n=>{const o=PO[n]||{pagar:0,total:0};return `<button class="todo" onclick="PAGOF='${esc(n).replace(/'/g,"\\'")}';ir('pagamento')"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${nEnt(n)} entrega${nEnt(n)===1?'':'s'} lançada${nEnt(n)===1?'':'s'}${o.total<0?' · adiantado '+brl(-o.total):''}</small></span><span style="text-align:right;font-weight:800;color:${o.pagar>0.005?'var(--bad)':'var(--ok)'}">${o.pagar>0.005?brl(o.pagar):'em dia'}</span><span class="ar">›</span></button>`}).join('');
-  h0+=`<button class="tog" style="width:100%;margin:12px 0" onclick="PAGX.sem=!PAGX.sem;render()">${PAGX.sem?'Esconder':'Ver'} por semana</button>`;
+  h0+=`<button class="btn sec" style="margin:12px 0 0" onclick="fVale()">+ Lançar vale</button><button class="tog" style="width:100%;margin:12px 0" onclick="PAGX.sem=!PAGX.sem;render()">${PAGX.sem?'Esconder':'Ver'} por semana</button>`;
   if(!PAGX.sem)return h0;
   const ab=pagAberto(),H=hoje();
   let h=`<div class="card"><div class="k">Em aberto (todas as semanas)</div><div class="big" style="color:${ab?'#f07a55':'var(--ok)'}">${brl(ab)}</div>${Object.entries(pagPorOf()).filter(([n,o])=>o.total||o.novo).map(([n,o])=>`<div style="font-size:13.5px;margin-top:6px"><b>${esc(n)}</b>: ${o.pagar?'pagar <b>'+brl(o.pagar)+'</b>':'nada a pagar'}${o.novo?` <span class="mut">· inclui ${n0(o.novoPc)} pç de ${o.dias.sort().map(dbr).join(', ')} (${brl(o.novo)}) que ainda não estão em fechamento</span>`:''}${o.total<0?` <span class="mut">· adiantado ${brl(-o.total)}</span>`:''}</div>`).join('')}</div>`;
@@ -1887,7 +1899,7 @@ function vPagamento(){
     const fim=fimSemana(b),fechada=/fechad/i.test(b.situacao),atual=b.inicio&&b.inicio<=H&&fim>=H;
     h+=`<div class="card"><div class="row sp"><span><b style="font:800 18px var(--serif)">${esc(b.periodo)}</b><div class="mut" style="font-size:12px">${esc(b.mes)} · ${b.entregas.filter(e=>e.data||e.qtd).length} entrega${b.entregas.filter(e=>e.data||e.qtd).length===1?'':'s'}${atual?' · semana atual':''}</div></span><span class="pill ${fechada?'ok':'pe'}">${esc((b.situacao||'').replace(/^[^\wÀ-ú]+/,''))||'—'}</span></div>
     <table style="margin-top:8px"><tr><td>Peças</td><td>${n0(b.tot.totalpcs)}</td></tr><tr><td>Bruto</td><td>${brl(b.tot.rbruto)}</td></tr>${b.tot.faltaconferir?`<tr><td>Falta conferir</td><td style="color:var(--warn)">${n0(b.tot.faltaconferir)}</td></tr>`:''}<tr><td>Falta pagar</td><td><b style="color:${b.tot.faltapagar?'#f07a55':'var(--ok)'}">${brl(b.tot.faltapagar)}</b></td></tr></table>`;
-    b.oficinas.forEach((o,j)=>{if(!o.pecas&&!o.apagar&&!o.vales)return;h+=`<div class="bloco"><div class="row sp"><span><b>${esc(o.oficina)}</b><div class="mut" style="font-size:12px">${n0(o.pecas)} pçs · bruto ${brl(o.bruto)}${o.vales?' · vales '+brl(o.vales):''}</div></span><span style="text-align:right"><div style="font-weight:800">${o.apagar<0?'<span style="color:var(--ok)">adiantado '+brl(-o.apagar)+'</span>':brl(o.apagar)}</div><button class="tog ${o.pago?'on':''}" onclick="pagTog(${i},'o',${j})">${o.pago?'✓ Pago':'Pago?'}</button> <button class="tog" style="min-width:0" onclick="abreRecibo(${i},${j})">Recibo</button></span></div></div>`});
+    b.oficinas.forEach((o,j)=>{if(!o.pecas&&!o.apagar&&!o.vales)return;h+=`<div class="bloco"><div class="row sp"><span><b>${esc(o.oficina)}</b><div class="mut" style="font-size:12px">${n0(o.pecas)} pçs · bruto ${brl(o.bruto)}${o.vales?' · vales '+brl(o.vales):''}${valeSem(b,o)?' · vale avulso '+brl(valeSem(b,o)):''}</div></span><span style="text-align:right"><div style="font-weight:800">${o.apagar<0?'<span style="color:var(--ok)">adiantado '+brl(-o.apagar)+'</span>':brl(o.apagar-valeSem(b,o))}</div><button class="tog ${o.pago?'on':''}" onclick="pagTog(${i},'o',${j})">${o.pago?'✓ Pago':'Pago?'}</button> <button class="tog" style="min-width:0" onclick="abreRecibo(${i},${j})">Recibo</button></span></div></div>`});
     const k='s'+i;
     h+=`<button class="tog" style="width:100%;margin-top:10px" onclick="PAGX['${k}']=!PAGX['${k}'];render()">${PAGX[k]?'Esconder':'Ver'} entregas (${b.entregas.filter(e=>e.data||e.qtd).length})</button>`;
     if(PAGX[k])h+=`<table style="margin-top:8px"><tr><th style="text-align:left">Data</th><th>Pçs</th><th>Vale</th><th>Conf.</th></tr>${b.entregas.map((e,j)=>!(e.data||e.qtd)?'':`<tr><td>${dbr(e.data)} <span class="mut" style="font-size:11px">${esc(e.modelo)} · ${esc(e.oficina)}</span></td><td>${n0(e.qtd)}</td><td><button class="tog" style="min-width:0;padding:4px 7px" onclick="pagVale(${i},${j})">${e.vale?n0(e.vale):'+'}</button></td><td><button class="tog ${e.conf?'on':''}" style="min-width:0;padding:4px 9px" onclick="pagTog(${i},'e',${j})">${e.conf?'✓':'—'}</button></td></tr>`).join('')}</table>`;
@@ -1900,21 +1912,23 @@ function pagOrdem(n){const L=D.pagamento.map((b,i)=>[b,i]).reverse(),ab=([b])=>{
 function vPagOf(n){const o=pagPorOf()[n]||{pagar:0,total:0,novo:0,novoPc:0,dias:[]};
   let h=`<button class="tog" style="margin:0 0 10px" onclick="PAGOF='';render()">‹ Todas as oficinas</button>
   <div class="hero sm"><div class="hl">${esc(n)}</div><div class="num">${o.pagar>0.005?brl(o.pagar):'Em dia'}</div><div class="sub">${o.pagar>0.005?'para pagar':o.total<0?'adiantado '+brl(-o.total):'nada a pagar agora'}</div></div>`;
+  h+=valeBloco(n);
   const un=v=>+v?(+v<50?brl(+v)+'/pç':brl(+v)):'';
   if(o.novo||o.novoPc){const L=(D.entregas&&D.entregas.itens||[]).filter(e=>e.oficina===n&&!e.pend&&o.dias.includes(e.data)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
     h+=`<div class="card"><div class="row sp"><b>Ainda sem fechamento</b><b>${brl(o.novo)}</b></div><table style="margin-top:6px"><tr><th style="text-align:left">Data</th><th>Pçs</th><th>Valor</th></tr>${L.map(e=>`<tr><td>${dbr(e.data)} <span class="mut" style="font-size:11px">${esc(LN(e.lote||'')||e.modelo||'')}</span></td><td>${n0(e.boas)}</td><td>${brl(+e.valor||0)}</td></tr>`).join('')}</table></div>`}
   let tem=0;pagOrdem(n).forEach(([b,i])=>{const E=b.entregas.map((e,j)=>[e,j]).filter(([e])=>e.oficina===n&&(e.data||e.qtd)),oj=b.oficinas.findIndex(x=>x.oficina===n),O=b.oficinas[oj];
     if(!E.length&&!(O&&(O.pecas||O.apagar||O.vales)))return;tem=1;
     const npg=O&&!O.pago&&O.apagar>0.005;
-    h+=`<div class="card${npg?' pgab':''}"><div class="row sp"><span><b>${esc(b.periodo||b.mes||'Semana')}</b>${npg?' <span class="pgtag">A pagar</span>':''}<div class="mut" style="font-size:12px">${O?n0(O.pecas)+' pçs · bruto '+brl(O.bruto)+(O.vales?' · vales '+brl(O.vales):''):''}</div></span>${O?`<span style="text-align:right"><div style="font-weight:800">${O.apagar<0?'<span style="color:var(--ok)">adiantado '+brl(-O.apagar)+'</span>':brl(O.apagar)}</div><button class="tog ${O.pago?'on':npg?'npg':''}" onclick="pagTog(${i},'o',${oj})">${O.pago?'✓ Pago':npg?'✕ Não pago':'Pago?'}</button> <button class="tog" style="min-width:0" onclick="abreRecibo(${i},${oj})">Recibo</button></span>`:''}</div>
+    h+=`<div class="card${npg?' pgab':''}"><div class="row sp"><span><b>${esc(b.periodo||b.mes||'Semana')}</b>${npg?' <span class="pgtag">A pagar</span>':''}<div class="mut" style="font-size:12px">${O?n0(O.pecas)+' pçs · bruto '+brl(O.bruto)+(O.vales?' · vales '+brl(O.vales):'')+(valeSem(b,O)?' · vale avulso '+brl(valeSem(b,O)):''):''}</div></span>${O?`<span style="text-align:right"><div style="font-weight:800">${O.apagar<0?'<span style="color:var(--ok)">adiantado '+brl(-O.apagar)+'</span>':brl(O.apagar-valeSem(b,O))}</div><button class="tog ${O.pago?'on':npg?'npg':''}" onclick="pagTog(${i},'o',${oj})">${O.pago?'✓ Pago':npg?'✕ Não pago':'Pago?'}</button> <button class="tog" style="min-width:0" onclick="abreRecibo(${i},${oj})">Recibo</button></span>`:''}</div>
     ${E.length?`<table style="margin-top:8px"><tr><th style="text-align:left">Data</th><th>Pçs</th><th>Vale</th><th>Conferido</th></tr>${E.map(([e,j])=>`<tr><td>${dbr(e.data)} <span class="mut" style="font-size:11px">${esc(e.modelo||'')}${un(e.valor)?' · '+un(e.valor):''}</span></td><td>${n0(e.qtd)}</td><td><button class="tog" style="min-width:0;padding:4px 7px" onclick="pagVale(${i},${j})">${e.vale?n0(e.vale):'+'}</button></td><td><button class="tog ${e.conf?'on':''}" style="min-width:0;padding:4px 9px" onclick="pagTog(${i},'e',${j})">${e.conf?'✓':'—'}</button></td></tr>`).join('')}</table>`:''}</div>`});
   if(!tem&&!o.novo)h+='<p class="mut">Nenhuma entrega desta oficina na planilha.</p>';
   return h}
-async function pagEnviar(p,desfaz){sync(true,'salvando');try{const r=await call('pagSet',p,true);D.pagamento=r.pagamento;store(CK(),JSON.stringify(D));toast('Salvo na planilha')}catch(e){desfaz();toast('Erro: '+e.message)}finally{sync(false);render()}}
+async function pagEnviar(p,desfaz){sync(true,'salvando');try{const r=await call('pagSet',p,true);D.pagamento=r.pagamento;store(CK(),JSON.stringify(D));toast('Salvo na planilha');return true}catch(e){desfaz();toast('Erro: '+e.message)}finally{sync(false);render()}}
 async function pagTog(i,t,j){if(CARR){toast('Atualizando, toque de novo');return}const P0=D.pagamento,b=P0[i],x=t==='o'?b.oficinas[j]:b.entregas[j],campo=t==='o'?'pago':'conf',c=t==='o'?x.cPago:x.cConf,velho=x[campo];
-  if(t==='o'&&!velho&&!await pergunta(`Marcar ${x.oficina} como pago (${brl(x.apagar)})?`,'Marcar como pago'))return;
+  const vs=t==='o'?valeSem(b,x):0;
+  if(t==='o'&&!velho&&!await pergunta(`Marcar ${x.oficina} como pago (${brl(x.apagar-vs)}${vs?', já tirando '+brl(vs)+' de vale':''})?`,'Marcar como pago'))return;
   if(t==='o'&&velho&&!await pergunta(`Desmarcar o pagamento de ${x.oficina}?`,'Desmarcar',true))return;
-  if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}x[campo]=!velho;render();pagEnviar({campo,r:x.r,c,valor:!velho,desc:(x.oficina||'')+' '+(b.periodo||''),oficina:x.oficina||'',periodo:b.periodo||''},()=>{x[campo]=velho})}
+  if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}x[campo]=!velho;render();pagEnviar({campo,r:x.r,c,valor:!velho,desc:(x.oficina||'')+' '+(b.periodo||''),oficina:x.oficina||'',periodo:b.periodo||''},()=>{x[campo]=velho}).then(ok=>{if(ok&&vs)velho?valeSoltar(b,x.oficina):valeUsar(b,x.oficina,vs)})}
 async function pagVale(i,j){if(CARR){toast('Atualizando, toque de novo');return}const P0=D.pagamento,b=P0[i],e=b.entregas[j],v=await pedeValor(`Vale para a entrega de ${dbr(e.data)} (${e.oficina}). Deixe vazio para tirar.`,e.vale||'');if(v===null)return;if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}const velho=e.vale;e.vale=num(v);render();pagEnviar({campo:'vale',r:e.r,c:e.cVale,valor:e.vale,oficina:e.oficina||'',periodo:b.periodo||''},()=>{e.vale=velho})}
 
 
@@ -2172,13 +2186,13 @@ function abreRecibo(i,j){RCB={i,j};ir('recibo')}
 function vRecibo(){
   if(!RCB||!D.pagamento||!D.pagamento[RCB.i])return '<p class="mut">Escolha uma oficina em Pagamento.</p>';
   const b=D.pagamento[RCB.i],o=b.oficinas[RCB.j],E=b.entregas.filter(e=>norm(e.oficina)===norm(o.oficina));
-  const txt=`*Recibo LOGARI — ${o.oficina}*\nSemana ${b.periodo}\n\n${E.map(e=>`${dbr(e.data)} · ${e.modelo} · ${n0(e.qtd)} pçs × ${brl(e.valor)} = ${brl(e.qtd*e.valor)}${e.vale?' (vale '+brl(e.vale)+')':''}`).join('\n')}\n\nTotal: ${n0(o.pecas)} peças · ${brl(o.bruto)}\nVales: ${brl(o.vales)}\n*A pagar: ${brl(o.apagar)}*${o.pago?'\n✅ PAGO':''}`;
+  const txt=`*Recibo LOGARI — ${o.oficina}*\nSemana ${b.periodo}\n\n${E.map(e=>`${dbr(e.data)} · ${e.modelo} · ${n0(e.qtd)} pçs × ${brl(e.valor)} = ${brl(e.qtd*e.valor)}${e.vale?' (vale '+brl(e.vale)+')':''}`).join('\n')}\n\nTotal: ${n0(o.pecas)} peças · ${brl(o.bruto)}\nVales: ${brl((+o.vales||0)+valeSem(b,o))}\n*A pagar: ${brl(o.apagar-valeSem(b,o))}*${o.pago?'\n✅ PAGO':''}`;
   return `<div class="noprint"><button class="tog" style="margin-bottom:12px" onclick="ir('pagamento')">‹ Pagamento</button>
   <div class="grid2"><button class="btn" style="margin:0" onclick="window.print()">📄 PDF</button><a class="btn" style="margin:0;text-align:center;text-decoration:none;background:#25d366;color:#08240f" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div><p></p></div>
   <div class="paper"><div class="ph"><div><h3>LOGARI</h3><small>Recibo de serviço de costura</small></div><div style="text-align:right"><b>${esc(o.oficina)}</b><br><small>Semana ${esc(b.periodo)}</small></div></div>
   <table><tr><th style="text-align:left">Data</th><th style="text-align:left">Modelo</th><th>Peças</th><th>R$/pç</th><th>Total</th><th>Vale</th></tr>
   ${E.map(e=>`<tr><td>${dbr(e.data)}</td><td>${esc(e.modelo)}</td><td style="text-align:right">${n0(e.qtd)}</td><td style="text-align:right">${brl(e.valor)}</td><td style="text-align:right">${brl(e.qtd*e.valor)}</td><td style="text-align:right">${e.vale?brl(e.vale):'—'}</td></tr>`).join('')}</table>
-  <table style="margin-top:12px">${[['Total de peças',n0(o.pecas)],['Valor bruto',brl(o.bruto)],['Vales já pagos',brl(o.vales)]].map(([a,v])=>`<tr><td>${a}</td><td style="text-align:right">${v}</td></tr>`).join('')}<tr><td><b>A pagar</b></td><td style="text-align:right"><b style="font-size:18px">${brl(o.apagar)}</b></td></tr></table>
+  <table style="margin-top:12px">${[['Total de peças',n0(o.pecas)],['Valor bruto',brl(o.bruto)],['Vales já pagos',brl((+o.vales||0)+valeSem(b,o))]].map(([a,v])=>`<tr><td>${a}</td><td style="text-align:right">${v}</td></tr>`).join('')}<tr><td><b>A pagar</b></td><td style="text-align:right"><b style="font-size:18px">${brl(o.apagar-valeSem(b,o))}</b></td></tr></table>
   ${o.pago?'<p style="text-align:center;font-weight:800;color:#2f6a26;margin-top:14px">✓ PAGO</p>':''}
   <div class="ass"><div>LOGARI</div><div>${esc(o.oficina)}</div></div></div>`;
 }
@@ -2349,6 +2363,21 @@ function histHTML(){
     <div class="row sp" style="font-size:13px;margin-top:6px"><span>${l.qtd?n0(l.qtd)+' cortadas · ':''}<b>${n0(l.entregue)}</b> entregues</span>${dono&&l.custo?`<span class="mut">custo ${brl(l.custo)}${cp?' · '+brl(cp)+'/pç':''}</span>`:''}</div></div>`}).join('');
   return h+`<button class="tog" style="width:100%" onclick="HX=false;render()">Esconder finalizados</button>`;
 }
+/* vale avulso (22/12/2026): adiantamento sem precisar de entrega; desconta das semanas em aberto, da mais antiga para a mais nova; usos = quanto já foi descontado em cada semana paga */
+const valesL=()=>(PAPP().vales||{}).lista||[],valeUs=v=>(v.usos||[]).reduce((s,u)=>s+(+u.valor||0),0),r2=v=>Math.round(v*100)/100;
+const valeAb=n=>r2(valesL().filter(v=>norm(v.of)===norm(n)).reduce((s,v)=>s+(+v.valor||0)-valeUs(v),0));
+const valePer=b=>String(b.inicio||b.periodo||'');
+function valeSem(b,o){if(o.pago)return r2(valesL().filter(v=>norm(v.of)===norm(o.oficina)).reduce((s,v)=>s+(v.usos||[]).filter(u=>u.per===valePer(b)).reduce((x,u)=>x+(+u.valor||0),0),0));
+  let ab=valeAb(o.oficina);const L=(D.pagamento||[]).slice().sort((a,c)=>String(a.inicio||'').localeCompare(String(c.inicio||'')));
+  for(const y of L){const z=(y.oficinas||[]).find(q=>norm(q.oficina)===norm(o.oficina)&&!q.pago&&q.apagar>0);if(!z)continue;const u=Math.min(ab,z.apagar);if(y===b)return r2(u);ab-=u}return 0}
+function valeUsar(b,of,valor){let q=valor;const lista=valesL().slice().sort((a,c)=>String(a.data).localeCompare(String(c.data))).map(v=>{if(q<=0||norm(v.of)!==norm(of))return v;const u=r2(Math.min(q,(+v.valor||0)-valeUs(v)));if(u<=0)return v;q=r2(q-u);return{...v,usos:[...(v.usos||[]),{per:valePer(b),valor:u}]}});prodSet('vales',{lista},'Vale descontado')}
+function valeSoltar(b,of){prodSet('vales',{lista:valesL().map(v=>norm(v.of)===norm(of)?{...v,usos:(v.usos||[]).filter(u=>u.per!==valePer(b))}:v)},'Vale voltou para em aberto')}
+function fVale(of){open_(`<h2>Lançar vale</h2><div class="mut" style="font-size:13px">Adiantamento para a oficina. Desconta sozinho do próximo pagamento.</div><label>Oficina</label><select id="vlof">${of?'':'<option value="">Escolha a oficina</option>'}${[...new Set((of?[of]:[]).concat(ofTodas()))].map(o=>`<option>${esc(o)}</option>`).join('')}</select><div class="grid2"><div><label>Valor</label><input id="vlv" inputmode="decimal" placeholder="ex: 500"></div><div><label>Data</label><input id="vld" type="date" value="${hoje()}"></div></div><label>Observação</label><input id="vlo"><button class="btn" onclick="sVale()">Salvar vale</button>`)}
+function sVale(){const of=val('vlof'),valor=num(val('vlv'));if(!of)return toast('Escolha a oficina');if(!(valor>0))return toast('Informe o valor');
+  prodSet('vales',{lista:[...valesL(),{id:'v'+Date.now().toString(36),of,data:val('vld')||hoje(),valor,obs:val('vlo')}]},'Vale de '+brl(valor)+' para '+of)}
+async function xVale(id){const v=valesL().find(x=>x.id===id);if(!v)return;if(!await pergunta(`Excluir o vale de ${brl(v.valor)} de ${v.of}?`,'Excluir vale',true))return;prodSet('vales',{lista:valesL().filter(x=>x.id!==id)},'Vale excluído')}
+function valeBloco(n){const L=valesL().filter(v=>norm(v.of)===norm(n)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  return (L.length?`<div class="card"><div class="row sp"><b>Vales</b><b>${valeAb(n)>0?brl(valeAb(n))+' a descontar':'tudo descontado'}</b></div>${L.map(v=>{const ab=r2(v.valor-valeUs(v));return `<div class="row sp" style="margin-top:8px;font-size:14px"><span>${dbr(v.data)} · <b>${brl(v.valor)}</b>${v.obs?' <span class="mut">'+esc(v.obs)+'</span>':''}</span>${valeUs(v)?`<span class="mut">${ab>0?'falta '+brl(ab):'descontado ✓'}</span>`:`<button class="tog" style="min-width:0" onclick="xVale('${jq(v.id)}')">Excluir</button>`}</div>`}).join('')}</div>`:'')+`<button class="btn sec" style="margin:8px 0 14px" onclick="fVale('${jq(n)}')">+ Lançar vale</button>`}
 /* pagamento: vale maior que a produção vira "adiantado", não desconta do em aberto */
 /* a pagar por oficina: fechamentos em aberto da planilha (com vales e adiantamentos) + entregas que ainda não entraram em nenhum fechamento */
 function pagPorOf(){const R={},of=n=>R[n]=R[n]||{bloco:0,novoPc:0,novo:0,dias:[]},ult={};
@@ -2356,7 +2385,8 @@ function pagPorOf(){const R={},of=n=>R[n]=R[n]||{bloco:0,novoPc:0,novo:0,dias:[]
     (b.oficinas||[]).filter(o=>!o.pago&&o.oficina).forEach(o=>{of(o.oficina).bloco+=+o.apagar||0})});
   const ini0=(D.pagamento||[]).map(b=>{const f=fimSemana(b);return b.inicio||(f?addDias(f,-6):'')}).filter(Boolean).sort()[0]||'';
   (D.entregas&&D.entregas.itens||[]).forEach(e=>{const u=e.oficina&&ult[norm(e.oficina)];if(!e.oficina||e.pend||(u?e.data<=u:(!ini0||e.data<ini0)))return;const o=of(e.oficina);o.novoPc+=+e.boas||0;o.novo+=+e.valor||0;if(!o.dias.includes(e.data))o.dias.push(e.data)});
-  Object.values(R).forEach(o=>{o.total=Math.round((o.bloco+o.novo)*100)/100;o.pagar=Math.max(0,o.total)});return R}
+  valesL().forEach(v=>{const n=Object.keys(R).find(x=>norm(x)===norm(v.of))||v.of,ab=(+v.valor||0)-valeUs(v);if(ab>0.005){const o=of(n);o.vale=(o.vale||0)+ab}});
+  Object.values(R).forEach(o=>{o.total=Math.round((o.bloco+o.novo-(o.vale||0))*100)/100;o.pagar=Math.max(0,o.total)});return R}
 function pagAberto(){return Object.values(pagPorOf()).reduce((s,o)=>s+o.pagar,0)}
 function pagAdiant(){const L=[];(D.pagamento||[]).forEach(b=>(b.oficinas||[]).forEach(o=>{if(!o.pago&&(o.apagar||0)<0)L.push({of:o.oficina,v:-o.apagar,per:b.periodo})}));return L}
 
