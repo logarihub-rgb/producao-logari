@@ -563,7 +563,7 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
   </div>
   <div id="lgPIN" style="display:none">
   <p class="mut" style="margin:0 0 10px">Digite seu PIN</p>
-  <input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+  <input id="pin" type="text" style="-webkit-text-security:disc" inputmode="numeric" maxlength="8" autocomplete="off">
   <button class="btn" onclick="entrar(true)">Entrar</button>
   <button class="btn sec" style="font-size:13px" onclick="document.getElementById('lgPIN').style.display='none';document.getElementById('lgNS').style.display='block'">Entrar com nome e senha</button>
   </div>
@@ -685,8 +685,8 @@ function aparelho_(){const u=navigator.userAgent||'';const so=/iPhone/.test(u)?'
 async function entrarNS(){const nome=$('#lnome').value.trim(),senha=$('#lsenha').value;if(!nome||!senha){$('#lerr').textContent='Informe nome e senha';return null}
   loading(true);try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'acesso_entrar',p:{nome,senha,app:'producao',aparelho:aparelho_()}})});const j=await r.json();if(!j||!j.ok)throw new Error(j?j.erro:'Erro');$('#lsenha').value='';return j.token}
   catch(e){$('#lerr').textContent=/Failed to fetch|NetworkError|Load failed/.test(e.message)?'Sem conexão. Tente de novo.':e.message;return null}finally{loading(false)}}
-async function entrar(porPin){
-  if(porPin===true){PIN=$('#pin').value.trim()}else{const t=await entrarNS();if(!t)return;PIN=t}
+async function entrar(porPin,tk){
+  if(porPin===true){PIN=String(tk||$('#pin').value).trim()}else{const t=await entrarNS();if(!t)return;PIN=t}
   if(!PIN)return;
   const cache=getStore(CK());
   if(cache){try{store('prd_pin',PIN);abrir();setD(JSON.parse(cache),true);carregar();return}catch(e){}}
@@ -716,7 +716,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();if(p&&typeof p==="object"&&!p.rid)p.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v71',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v72',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{painel:'estoque',receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={contagem:'mais',seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
@@ -1396,7 +1396,8 @@ async function fEnfesto(){if(!TECP.lista)await tecPool(true);const liv=tecRolos(
   <div class="card" id="ensum" style="font-size:14px;margin-top:10px"></div><label>Observação</label><input id="enobs" placeholder="opcional">
   <label class="rt" style="flex-direction:row;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="ensan" checked><b>Cortar na Sandel</b><small style="margin-left:auto">desmarque se for cortar em outro lugar</small></label>
   <button class="btn" onclick="sEnfesto()">Colocar para descansar</button>`);enSoma()}
-function codCompraT(x){const p=String(x.protocolo||'');return p&&!/enviando/.test(p)?p:(x.tipo==='pronta'?'PE':'EN')+'-'+String(x.aba||'').replace(/\s+/g,'').slice(0,8)+'-'+x.linha}
+/* o protocolo recomeça todo mês: o código leva o mês da aba (igual ao Tecido e à Sandel) */
+function codCompraT(x){const p=String(x.protocolo||'');const m=String(x.aba||'').replace(/^\s*controle de vendas\s*/i,'').trim();return p&&!/enviando/.test(p)?p+(m?' '+m[0].toUpperCase()+m.slice(1).toLowerCase():''):(x.tipo==='pronta'?'PE':'EN')+'-'+String(x.aba||'').replace(/\s+/g,'').slice(0,8)+'-'+x.linha}
 function enSel(){return tecRolos().filter(r=>EN_S.has(r.k)).map(r=>({k:r.k,cor:r.cor,kg:r.kg,precoKg:r.precoKg,compra:r.compra,cod:codCompraT(r.v)}))}
 function enSoma(){const L=enSel(),e=$('#ensum');if(!e)return;const kg=L.reduce((s,r)=>s+r.kg,0);e.innerHTML=L.length?`<b>${L.length} rolos · ${n1(kg)} kg</b>${D.user.dono?' · '+brl(L.reduce((s,r)=>s+r.kg*r.precoKg,0)):''}<div class="mut" style="font-size:12.5px">${resumoCor(L)}</div>`:'<span class="mut">Toque nos rolos deste enfesto.</span>'}
 function sEnfesto(){const L=enSel();if(!L.length)return toast('Marque os rolos');const id='e-'+uidP(),mod=val('enmod'),dt=val('endt')||hoje(),ob=val('enobs'),san=!$('#ensan')||$('#ensan').checked,R={},fora=[];
@@ -2200,7 +2201,7 @@ function vRecibo(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D&&PIN){const u=+getStore('prd_t')||0;if(Date.now()-u>60000)carregar()}});
 if('serviceWorker' in navigator){const tinha=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
   let rec=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!tinha||rec)return;rec=true;if(!$('#modal').innerHTML&&!$('#cfm').innerHTML&&!fila().length)location.reload();else toast('Nova versão pronta — feche e abra o app')})}
-(function(){const h0=location.hash.slice(1);if(VIEWS[h0])TAB=h0;history.replaceState(null,'',location.pathname);const p=getStore('prd_pin');const lgL=p?[]:lgPins();(async()=>{if(p){$('#pin').value=p;entrar(true);return}for(const q of lgL){$('#pin').value=q;await entrar(true);if(getStore('prd_pin'))return}$('#pin').value='';const le=$('#lerr');if(le)le.textContent=''})();$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()})})();
+(function(){const h0=location.hash.slice(1);if(VIEWS[h0])TAB=h0;history.replaceState(null,'',location.pathname);const p=getStore('prd_pin');const lgL=p?[]:lgPins();(async()=>{if(p){entrar(true,p);return}/* nunca escrever o código no campo: o Chrome oferecia atualizar a senha */for(const q of lgL){await entrar(true,q);if(getStore('prd_pin'))return}$('#pin').value='';const le=$('#lerr');if(le)le.textContent=''})();$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()})})();
 /* ===== Logari · Configurações e Registro (padrão único) ===== */
 function lgRow(ic,t,dir,on,cls){return `<button type="button" class="lgx-i ${cls||''}" ${on?`onclick="${on}"`:'disabled'}><i>${ic}</i><span>${t}</span>${dir||''}</button>`}
 function lgEhDono(){const u=(typeof D!=='undefined'&&D&&D.user)||{};return !!(u.dono||u.papel==='admin')}
