@@ -1420,6 +1420,9 @@ async function sanCli(S){let c=(S.clientes||[]).find(x=>/^\s*logari\s*$/i.test(x
   if(!c){c={id:'cli-logari',nome:'LOGARI',tel:'',preco:CFGP().corteUn,fora:false,chave:Math.random().toString(36).slice(2,10)};await sanCall('put',{tab:'clientes',rec:c})}return c}
 async function sanFila(eid){const e=PAPP()[eid];if(!e||e.sandel)return;const S=(await sanCall('dados',{})).data||{},cli=await sanCli(S);
   const cores={};(e.rolos||[]).forEach(r=>{const c=String(r.cor||'').trim();cores[c]=(cores[c]||0)+1});
+  /* a retirada da LOGARI já entra sozinha na Sandel (app Corte): se já tem corte dessa compra, só liga a ordem a ele */
+  const cods=(e.rolos||[]).map(r=>r.cod).filter(Boolean),ja=(S.cortes||[]).find(c=>c.compra&&cods.includes(c.compra));
+  if(ja){await sanCall('put',{tab:'cortes',rec:Object.assign({},ja,{modelo:ja.modelo||MODN[e.modelo]||e.modelo||'',obs:'Ordem '+e.cod+' do app Produção Logari',origem:'producao-logari'})});prodSet(eid,Object.assign({},PAPP()[eid],{sandel:ja.id}),e.cod+' ligada ao '+ja.cod+' da Sandel');return}
   const id='lp-'+eid.slice(2),fila=(S.cortes||[]).reduce((m,c)=>Math.max(m,+c.fila||0),0)+1;
   const rec={id,cod:e.cod,cli:cli.id,data:e.data,modelo:MODN[e.modelo]||e.modelo,ref:'',enc:{},ret:{},cores:Object.entries(cores).map(([cor,n])=>({cor,rolos:n,folhas:0})),preco:+cli.preco||CFGP().corteUn,fila,obs:'Ordem '+e.cod+' do app Produção Logari',origem:'producao-logari',compras:(e.rolos||[]).filter(r=>r.cod).map(r=>({cod:r.cod,cor:String(r.cor||'').trim()}))};
   await sanCall('put',{tab:'cortes',rec});prodSet(eid,Object.assign({},PAPP()[eid],{sandel:id}),e.cod+' na fila da Sandel')}
