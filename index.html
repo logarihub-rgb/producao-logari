@@ -716,7 +716,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();if(p&&typeof p==="object"&&!p.rid)p.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v72',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v75',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{painel:'estoque',receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={contagem:'mais',seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
@@ -1112,7 +1112,7 @@ function LN(c){c=String(c||'');const m=/^(?:LOG-?)?P(\d+)$/i.exec(c);if(!m)retur
   return mod?mod+'-P'+m[1]:c}
 /* modelo principal do risco: o que tem mais encaixes (os outros só aproveitam o risco) */
 function modPrinc(enc){const t={};Object.entries(enc||{}).forEach(([k,n])=>{const m=k.split(' ')[0];t[m]=(t[m]||0)+(+n||0)});let b='',v=0;Object.entries(t).forEach(([m,n])=>{if(n>v){v=n;b=m}});return b}
-function proxLote(){const cs=D.producao.lotes.map(l=>l.lote).concat(Object.keys(PAPP()).filter(k=>/^e-/.test(k)).map(k=>PAPP()[k].cod||''));const ns=cs.map(c=>+(/^(?:LOG-?)?P(\d+)$/i.exec(c)||[0,0])[1]);return 'Log-P'+((Math.max(0,...ns))+1)}
+function proxLote(){const cs=D.producao.lotes.map(l=>l.lote).concat(Object.keys(PAPP()).filter(k=>/^(e|sv)-/.test(k)).map(k=>PAPP()[k].cod||''));const ns=cs.map(c=>+(/^(?:LOG-?)?P(\d+)$/i.exec(c)||[0,0])[1]);return 'Log-P'+((Math.max(0,...ns))+1)}
 /* novo lote: o risco é montado por modelo + tamanho + encaixes (pode ter mais de um modelo), com retalho opcional */
 const LT_MOD=['Malta','Mulc','Ret'],LT_TAM=[['R1','P/M'],['R3','G']];
 function ltLinha(pre){return `<div class="row ltl" style="gap:6px;margin-top:6px"><select class="${pre}m" style="flex:1.3">${LT_MOD.map(m=>`<option value="${m}">${esc(MODN[m]||m)}</option>`).join('')}</select><select class="${pre}t" style="flex:1">${LT_TAM.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><input class="${pre}e" inputmode="numeric" placeholder="encaixes" style="flex:1"><button class="btn sec sm" style="flex:none;width:auto;margin:0;padding:6px 10px" onclick="this.parentNode.remove();ltValor()">×</button></div>`}
@@ -1360,9 +1360,9 @@ const LP=lote=>PAPP()[lote]||{};
 // ---- ROLOS DO APP TECIDO (vendas para a LOGARI a preço de custo) ----
 const TEC_API='https://script.google.com/macros/s/AKfycbyQv3EXg8p4_41qEuMetFS5D7rf9SCjlbpyPJ3i71U3NaOEJM9qj5SaHOn49GnSwUYc/exec';
 async function tecLogari(){let pin=null;try{pin=localStorage.getItem('tec_pin')}catch(e){}
-  if(!pin){pin=prompt('Senha (PIN) do app Tecido:');if(!pin)throw new Error('Sem a senha do app Tecido.')}
+  if(!pin)throw new Error('Entre uma vez no app Tecido neste celular e tente de novo.');
   const r=await fetch(TEC_API,{method:'POST',body:JSON.stringify({pin,action:'dados',p:{force:false,ev:''}}),redirect:'follow'});
-  const j=await r.json();if(!j||!j.ok){try{localStorage.removeItem('tec_pin')}catch(e){}throw new Error((j&&j.erro)||'Erro no app Tecido')}
+  const j=await r.json();if(!j||!j.ok){const er=(j&&j.erro)||'Erro no app Tecido';/* só esquece o login se o Tecido recusou a senha; servidor ocupado não desloga */if(/PIN/.test(er))try{localStorage.removeItem('tec_pin')}catch(e){}throw new Error(er)}
   try{localStorage.setItem('tec_pin',pin)}catch(e){}
   const d=j.data,lista=[...(d.vendas||[]),...((d.inv&&d.inv.retiradas)||[])];
   const lg=lista.filter(v=>/^\s*logari\s*$/i.test(v.cliente||''));
@@ -1410,7 +1410,7 @@ function sEnfesto(){const L=enSel();if(!L.length)return toast('Marque os rolos')
 const SAN_API='https://script.google.com/macros/s/AKfycbyxHiOKRZYJDbcumVw15mSdiRDdMSg2b752QJViz10_kH1_UuosrjnTegTtE0xug4Rl/exec';
 /* 23/12/2026: o login de nome e senha do Sandel (cor_pin) vem primeiro; o PIN antigo (san_pin) foi desligado no Corte e, se ainda estiver guardado, só é tentado depois */
 async function sanCall(action,p){let L=[];try{L=[localStorage.getItem('cor_pin'),localStorage.getItem('san_pin')].filter((x,i,a)=>x&&a.indexOf(x)===i)}catch(e){}
-  if(!L.length){const pin=prompt('Senha (PIN) do app Sandel:');if(!pin)throw new Error('Sem a senha da Sandel.');L=[pin]}
+  if(!L.length)throw new Error('Entre uma vez no app Sandel neste celular e tente de novo.');
   let err='Erro na Sandel';
   for(const pin of L){const r=await fetch(SAN_API,{method:'POST',body:JSON.stringify({pin,action,p:p||{}}),redirect:'follow'});const j=await r.json();
     if(j&&j.ok){if(pin!==localStorage.getItem('cor_pin'))try{localStorage.setItem('san_pin',pin)}catch(e){}return j}
@@ -1744,8 +1744,6 @@ function vMais(){
   const ctp=ctPend().length;
   if(!dono)return lgMaisView([[['🔢','Contagem de estoque',"ir('contagem')",ctp||''],['📤','Retirada',"fAjuste('','ret')"],['🏷','Etiquetas QR',"ir('etiquetas')"]],[['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"]],[['⚙️','Configurações',"ir('config')"]]]);
   return vTelas();
-  return lgMaisView([[['🔢','Contagem de estoque',"ir('contagem')",ctp||''],['📥','Recebimentos',"ir('receb')",rp||''],['🏭','Oficinas',"ir('oficinas')"],['🧵','Tecido da LOGARI',"ir('tecido')"],['📊','Custo por produção',"ir('custos')"]],
-    [['🔔','Avisos',"ir('avisos')"],['🤖','Vértice',"ir('assist')"],['🕘','Registro (quem fez o quê)',"ir('historico')"],['⚙️','Configurações',"ir('config')"]]].concat(D.user.master?[[['🔐','Segurança',"ir('seguranca')"]]]:[]));
 }
 const pedidosAbertos=()=>enfestos().filter(e=>!e.lote&&!e.cancel).sort((a,b)=>String(a.cod||'').localeCompare(String(b.cod||''),undefined,{numeric:true}));
 const encTxt=o=>{const g={};Object.entries(o||{}).forEach(([k,n])=>{const [m,t]=k.split(' ');(g[m]=g[m]||[]).push(t+' '+n)});return Object.entries(g).map(([m,a])=>(MODN[m]||m)+' '+a.join(' · ')).join(' + ')};
@@ -1801,7 +1799,7 @@ function alertas(){
     if(k==='ZERADO')L.push({n:x.producao?2:3,t:`${nm} zerado`,d:x.producao?`${n0(x.producao)} na oficina — cobrar entrega`:`Nada na oficina${x.sugestao?' · produzir '+n0(x.sugestao):''}`,go:`detSku('${x.sku}')`});
     else L.push({n:k==='REPOR'?3:(atras?2:1),t:`${nm}: ${k==='REPOR'?'repor já':'atenção'}`,d:`${n0(x.estoque)} em estoque · ${x.dias==null?'—':n0(x.dias)+' dias'}${x.comecar?` · começar até ${dbr(x.comecar)}${atras?' (passou)':''}`:''}`,go:`detSku('${x.sku}')`});
   });
-  const va=(D.painel||{}).vendasAte;if(va){const m=/(\d{2})\/(\d{2})/.exec(va);if(m){const dv=H.slice(0,4)+'-'+m[2]+'-'+m[1];const atr=difDias(H,dv);if(atr>2)L.push({n:2,t:'Vendas desatualizadas',d:`Última venda lançada em ${m[1]}/${m[2]} (${atr} dias). Rode "Executar estoque".`})}}
+  const va=(D.painel||{}).vendasAte;if(va){const m=/(\d{2})\/(\d{2})/.exec(va);if(m){const dv=anoPerto(m[2],m[1]);const atr=difDias(H,dv);if(atr>2)L.push({n:2,t:'Vendas desatualizadas',d:`Última venda lançada em ${m[1]}/${m[2]} (${atr} dias). Rode "Executar estoque".`})}}
   if(cfg.ultimaPiranha&&cfg.cicloPiranha){const px=addDias(cfg.ultimaPiranha,cfg.cicloPiranha),f=difDias(px,H);if(f<=2)L.push({n:f<0?2:1,t:'🐟 Troca da Piranha',d:f<0?`Passou do dia (${dbr(px)})`:f===0?'É hoje':`Em ${f} dia${f>1?'s':''} (${dbr(px)})`})}
   D.producao.lotes.forEach(l=>{if(l.pend||!l.falta||!l.data)return;const dd=difDias(H,l.data);if(dd>=15)L.push({n:dd>=25?3:2,t:`Lote ${LN(l.lote)} há ${dd} dias na oficina`,d:`Ainda faltam ${n0(l.falta)} de ${n0(l.totalCortadas)} peças`,go:"ir('producao')"})});
   const ini=addDias(H,-7),E=D.entregas.itens.filter(e=>e.data>=ini),b=E.reduce((s,e)=>s+e.boas,0),df=E.reduce((s,e)=>s+e.defeito,0);
@@ -1891,8 +1889,9 @@ function vResumo(){
 }
 
 // ---------- PAGAMENTO (só dono) ----------
-function fimSemana(bk){if(bk.inicio)return addDias(bk.inicio,6);const m=/a (\d{2})\/(\d{2})/.exec(bk.periodo||'');return m?hoje().slice(0,4)+'-'+m[2]+'-'+m[1]:''}
-function pagAberto(){return (D.pagamento||[]).reduce((s,b)=>s+(b.oficinas||[]).filter(o=>!o.pago).reduce((x,o)=>x+(o.apagar||0),0),0)}
+/* dia/mês sem ano: usa o ano que deixa a data mais perto de hoje (em janeiro, 28/12 é do ano passado) */
+function anoPerto(mes,dia){const H=hoje(),a=+H.slice(0,4);return [a-1,a,a+1].map(y=>y+'-'+mes+'-'+dia).sort((x,y)=>Math.abs(difDias(H,x))-Math.abs(difDias(H,y)))[0]}
+function fimSemana(bk){if(bk.inicio)return addDias(bk.inicio,6);const m=/a (\d{2})\/(\d{2})/.exec(bk.periodo||'');return m?anoPerto(m[2],m[1]):''}
 let PAGX={};
 let PAGOF='';
 function vPagamento(){
@@ -2211,7 +2210,7 @@ function vRecibo(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D&&PIN){const u=+getStore('prd_t')||0;if(Date.now()-u>60000)carregar()}});
 if('serviceWorker' in navigator){const tinha=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
   let rec=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!tinha||rec)return;rec=true;if(!$('#modal').innerHTML&&!$('#cfm').innerHTML&&!fila().length)location.reload();else toast('Nova versão pronta — feche e abra o app')})}
-(function(){const h0=location.hash.slice(1);if(VIEWS[h0])TAB=h0;history.replaceState(null,'',location.pathname);const p=getStore('prd_pin');const lgL=p?[]:lgPins();(async()=>{if(p){entrar(true,p);return}/* nunca escrever o código no campo: o Chrome oferecia atualizar a senha */for(const q of lgL){await entrar(true,q);if(getStore('prd_pin'))return}$('#pin').value='';const le=$('#lerr');if(le)le.textContent=''})();$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()})})();
+(function(){const h0=location.hash.slice(1);if(VIEWS[h0])TAB=h0;history.replaceState(null,'',location.pathname);const p=getStore('prd_pin');const lgL=p?[]:lgPins().filter(x=>!/^t:/.test(x));(async()=>{if(p){entrar(true,p);return}/* nunca escrever o código no campo: o Chrome oferecia atualizar a senha */for(const q of lgL){await entrar(true,q);if(getStore('prd_pin'))return}$('#pin').value='';const le=$('#lerr');if(le)le.textContent=''})();$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()})})();
 /* ===== Logari · Configurações e Registro (padrão único) ===== */
 function lgRow(ic,t,dir,on,cls){return `<button type="button" class="lgx-i ${cls||''}" ${on?`onclick="${on}"`:'disabled'}><i>${ic}</i><span>${t}</span>${dir||''}</button>`}
 function lgEhDono(){const u=(typeof D!=='undefined'&&D&&D.user)||{};return !!(u.dono||u.papel==='admin')}
