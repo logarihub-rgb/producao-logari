@@ -1219,7 +1219,7 @@ function sLote(){
 /* ---------- ENTREGAS ---------- */
 function vEntregas(){
   const E=D.entregas.itens,dono=D.user.dono;
-  const RP=recPend();let h=dono?`<div class="lg-greet" style="margin-bottom:2px">Oficinas</div><div class="lg-sub">${ofNomes().length} oficina${ofNomes().length===1?'':'s'} · ${n0(D.producao.lotes.filter(l=>+l.falta>0).reduce((s,l)=>s+(+l.falta||0),0))} peças com elas</div>`:'';
+  const RP=recPend();let h=dono?`<div class="lg-greet" style="margin-bottom:2px">Oficinas</div><div class="lg-sub">${ofNomes().length} oficina${ofNomes().length===1?'':'s'} · ${n0(D.producao.lotes.filter(l=>+l.falta>0).reduce((s,l)=>s+(+l.falta||0)-noCorte(l),0))} peças com elas</div>`:'';
   {const RT=retPend();if(dono&&RT.length)h+=`<div class="sec-t"><span>Retiradas para aprovar</span></div>`+RT.map(rtCard).join('')}
   if(dono&&RP.length)h+=`<div class="sec-t"><span>Para aprovar · contado pelo estoque</span><button onclick="ir('receb')">todos ›</button></div>`+RP.map(r=>rCard(r,true)).join('');
   if(dono)h+=ofLinhas()+`<button class="btn sec" style="margin:8px 0 6px" onclick="fOficinaNova()">+ Adicionar oficina</button>`;
