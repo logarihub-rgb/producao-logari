@@ -1072,7 +1072,16 @@ function etapasHTML(l){const t=etapaLote(l);
   h+=`<div class="mut" style="font-size:12px">${t.real?'Contagem real do corte':'Peças pelo risco (folhas × encaixe)'}${t.est<4&&parado>=3?` · <span style="color:var(--warn)">parado há ${parado} dias</span>`:''}${t.def?` · <span style="color:var(--bad)">${n0(t.def)} defeito</span>`:''}</div>`;
   const O=Object.entries(t.ofs);if(O.length)h+=`<div style="margin-top:6px">${O.map(([n,o])=>`<div class="row sp" style="font-size:13px;margin:3px 0"><span>🏭 ${esc(n)}</span><span>${n0(o.env)} enviadas · ${n0(o.che)} chegaram${o.env>o.che?` · <b style="color:var(--warn)">faltam ${n0(o.env-o.che)}</b>`:''}</span></div>`).join('')}</div>`;
   if(t.est<4)h+=`<div class="grid2" style="margin-top:8px">${t.faltaEnviar>0?`<button class="btn sec" style="margin:0" onclick="fEnvio('${jq(l.lote)}')">🚚 Enviar p/ oficina${t.enviado?` (${n0(t.faltaEnviar)})`:''}</button>`:'<span></span>'}<button class="btn sec" style="margin:0" onclick="fReal('${jq(l.lote)}')">✂️ Contagem real</button></div>`;
+  const sc=D.user.dono&&(LP(l.lote).sandel||(PAPP()[Object.keys(PAPP()).find(k=>PAPP()[k]&&PAPP()[k].sandel&&PAPP()[k].lote===l.lote&&!PAPP()[k].retalhoDe)]||{}).sandel);
+  if(sc)h+=`<button class="btn sec" style="margin:8px 0 0;padding:9px;font-size:13px" onclick="fPdfSandel('${jq(sc)}','${jq(l.lote)}')">📄 PDF do corte da Sandel</button>`;
   return h}
+/* o app de corte (mesmo endereço) abre escondido, gera o PDF e devolve (o corte e os retalhos dele) */
+function fPdfSandel(cid,lote){if(!localStorage.getItem('cor_pin'))return toast('Entre uma vez no app da Sandel neste aparelho e tente de novo.');loading(true,'Puxando o PDF da Sandel…');
+  const f=document.createElement('iframe');f.style.display='none';f.src=new URL('../corte/index.html?pdfde='+encodeURIComponent(cid),location.href).href;
+  const fim=()=>{clearTimeout(t);removeEventListener('message',ouve);f.remove();loading(false)};
+  const ouve=e=>{if(e.origin!==location.origin||!e.data||e.data.t!=='corte-pdf'||e.data.id!==cid)return;fim();const L=e.data.files||[];if(!L.length)return toast(e.data.erro||'A Sandel não gerou o PDF.');
+    open_(`<h2>📄 PDF do corte · ${esc(LN(lote))}</h2>`+L.map(a=>`<a class="btn" style="text-align:center;text-decoration:none" target="_blank" download="${esc(a.name)}" href="${URL.createObjectURL(a)}">${esc(a.name)}</a>`).join(''))};
+  const t=setTimeout(()=>{fim();toast('O app da Sandel demorou para responder. Tente de novo.')},75000);addEventListener('message',ouve);document.body.appendChild(f)}
 /* envio por encaixe (17/12/2026): o Manuel diz quantos encaixes de cada tamanho vão (ex.: 4 R1 e 3 R3) e o app calcula as peças de cada cor pela contagem do corte */
 function envEnc(l){const enc=l.encaixe||{},K=Object.keys(enc).filter(k=>+enc[k]>0);if(!K.length)return null;
   const R=ETP().real[l.lote]||[],folhas=l.folhas||{},C=CORES.filter(c=>folhas[c]||R.some(x=>x.cor===c));
@@ -1459,10 +1468,13 @@ async function sanVolta(){if(SAN_OK||!D||!D.user.dono||fila().length)return;cons
   const dir=LGC.filter(c=>!ehRet(c)&&c.origem!=='producao-logari'&&!(lig.has(c.id)&&!PAPP()['sv-'+c.id]));
   SANDIR=dir.filter(c=>!PAPP()['sv-'+c.id]||!PAPP()['sv-'+c.id].lote).map(c=>({id:c.id,cod:c.cod,compra:c.compra,cores:(c.cores||[]).map(x=>({cor:x.cor,rolos:+x.rolos||0}))}));
   try{localStorage.setItem('prd_sandir',JSON.stringify(SANDIR))}catch(e){}
-  if(dir.some(c=>c.compra&&!(PAPP()['sv-'+c.id]||{}).lote&&sanCortado(c))&&!TECP.lista)await tecPool(true);
+  if(dir.some(c=>c.compra&&!(PAPP()['sv-'+c.id]||{}).lote&&sanCortado(c)&&!temCompra(c))||dir.some(semRolos))await tecPool(true); /* a lista guardada no celular pode ser de antes da retirada */
   dir.forEach(c=>{const ja=PAPP()['sv-'+c.id];if(ja&&ja.lote)return;const dt=sanCortado(c);if(!dt)return;
     const mk=Object.keys(MODN).find(k=>k===c.modelo||MODN[k]===c.modelo)||c.modelo||'Mulc',RT=rolosDaCompra(c,true);
     const e={id:'sv-'+c.id,cod:(ja&&ja.cod)||proxLote(),modelo:mk,rolos:RT,data:c.data};prodSet(e.id,{sandel:c.id,cod:e.cod,modelo:mk,rolos:RT,data:c.data},'');loteDaSandel(e,c,dt)});
+  /* lote que entrou sem os rolos do app Tecido (a lista do celular estava velha): liga os rolos agora */
+  dir.filter(semRolos).forEach(c=>{const lt=PAPP()['sv-'+c.id].lote,RT=rolosDaCompra(c,true,lt);if(!RT.length)return;const v=Math.round(RT.reduce((s,r)=>s+r.kg*r.precoKg,0)*100)/100;
+    prodSet(lt,Object.assign({},LP(lt),{rolosTec:RT,sandel:c.id},v>0?{tecido:v}:{}),RT.length+' rolos do app Tecido no '+lt)});
   LGC.filter(ehRet).forEach(retalhoNoLote);
   if(TAB==='tecido')render()}
 /* peças de um corte da Sandel, por tamanho e cor */
@@ -1480,8 +1492,10 @@ function retalhoNoLote(r){if((PAPP()['sv-'+r.id]||{}).lote||!sanCortado(r))retur
   const pc=novas.reduce((s,x)=>s+x.qtd,0);
   acao('corteReal',{lote,real,rid:'ret-'+r.id},()=>{const e=(D.etapas=D.etapas||{real:{},envios:{}});e.real[lote]=real;l.totalCortadas=(+l.totalCortadas||0)+pc;l.falta=(+l.falta||0)+pc});
   prodSet('sv-'+r.id,{sandel:r.id,cod:lote,retalhoDe:r.pai,rolos:[],data:r.data,lote},'Retalho '+(r.cod||'')+' somado no '+lote)}
+const temCompra=c=>(TECP.lista||[]).some(v=>codCompraT(v)===c.compra);
+const semRolos=c=>{const lt=(PAPP()['sv-'+c.id]||{}).lote;return !!(c.compra&&lt&&!(LP(lt).rolosTec||[]).length&&D.producao.lotes.some(l=>l.lote===lt&&!l.pend))};
 /* rolos do app Tecido que pertencem a um corte feito direto na Sandel */
-function rolosDaCompra(c,livres){if(!c.compra)return[];const L=tecRolos(true).filter(r=>codCompraT(r.v)===c.compra&&(!livres||!r.uso||/Sandel/.test(r.uso))),out=[];
+function rolosDaCompra(c,livres,lote){if(!c.compra)return[];const L=tecRolos(true).filter(r=>codCompraT(r.v)===c.compra&&(!livres||!r.uso||/Sandel/.test(r.uso)||(lote&&r.uso==='em '+lote))),out=[];
   (c.cores||[]).forEach(x=>{let n=+x.rolos||0;L.forEach(r=>{if(n>0&&corPeca(r.cor)===corPeca(x.cor)&&!out.includes(r)){out.push(r);n--}})});
   return out.map(r=>({k:r.k,cor:r.cor,kg:r.kg,precoKg:r.precoKg,compra:r.compra,cod:c.compra}))}
 function loteDaSandel(e,c,dt){
