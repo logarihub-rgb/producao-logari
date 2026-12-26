@@ -703,7 +703,7 @@ async function carregar(force){
   catch(e){if(/PIN/.test(e.message)){store('prd_pin');store(CK());location.reload();return}toast(D?'Sem conexão — mostrando dados salvos':e.message)}
   finally{CARR=false;sync(false);loading(false);processaFila()}
 }
-function setD(d,doCache){D=d;fifoLotes();if(!doCache){store(CK(),JSON.stringify(d));store('prd_t',String(Date.now()));setTimeout(sanVolta,1500)}$('#sub').textContent=d.user.nome+' · '+d.atualizado.slice(-5);render();setTimeout(()=>{try{poPopup()}catch(e){}},700)}
+function setD(d,doCache){D=d;fifoLotes();if(!doCache){store(CK(),JSON.stringify(d));store('prd_t',String(Date.now()));setTimeout(sanVolta,1500);setTimeout(thEnvia,2500)}$('#sub').textContent=d.user.nome+' · '+d.atualizado.slice(-5);render();setTimeout(()=>{try{poPopup()}catch(e){}},700)}
 // fila de lançamentos: salva na hora no celular e envia por trás
 function fila(){try{return JSON.parse(getStore('prd_fila')||'[]')}catch(e){return[]}}
 function setFila(f){store('prd_fila',f.length?JSON.stringify(f):undefined)}
@@ -1353,14 +1353,14 @@ let TH={d:null,load:false,err:''};
 function thPin(){try{return localStorage.getItem('pt_pin')||localStorage.getItem('lg_pt_pin')||''}catch(e){return ''}}
 async function thCarrega(force){const pin=thPin();if(!pin||TH.load||(TH.d&&!force))return;TH.load=true;TH.err='';
   try{const j=await fetch(PT_API,{method:'POST',body:JSON.stringify({action:'getAll',pin}),redirect:'follow'}).then(r=>r.json());if(j&&j.ok)TH.d=j.data;else TH.err=(j&&j.error)||'PIN não aceito'}catch(e){TH.err='sem conexão'}
-  TH.load=false;if(TAB==='oficina'||TAB==='oficinas')render()}
+  TH.load=false;if(['oficina','oficinas','pagamento'].includes(TAB))render()}
 async function thLigar(){const v=await pedeValor('PIN do app Produção Thaty (o mesmo que você usa lá)','');if(!v)return;try{localStorage.setItem('lg_pt_pin',String(v).trim())}catch(e){}TH.d=null;thCarrega(true)}
 const thNomeOf=s=>String(s||'').split(/\s*-\s*/)[0].trim().toLowerCase();
 function thResumo(nome){if(!TH.d)return null;const n=nome.trim().toLowerCase(),P={};(TH.d.produtos||[]).forEach(p=>P[p.id]=p.nome||'');
   const it=[],ent=[];(TH.d.ops||[]).forEach(op=>(op.costuras||[]).forEach(c=>{if(thNomeOf(c.local)!==n)return;
     const env=+c.qtd||0,vol=(c.entregas||[]).reduce((s,e)=>s+(+e.qtd||0),0),un=+c.custoUn||0,pago=(c.pagamentos||[]).reduce((s,p)=>s+(+p.valor||0),0),dev=vol*un;
     const cod='P'+(op.num||'?'),prod=(P[op.produtoId]||'').replace(/\s*-.*$/,'');
-    it.push({cod,prod,env,vol,falta:op.concluida?0:Math.max(0,env-vol),un,dev,pago,ab:op.concluida?0:Math.max(0,Math.round((dev-pago)*100)/100)});
+    it.push({cod,prod,env,vol,falta:op.concluida?0:Math.max(0,env-vol),un,dev,pago,ab:Math.max(0,Math.round((dev-pago)*100)/100)});
     (c.entregas||[]).forEach(e=>ent.push({data:e.data,qtd:+e.qtd||0,cod,prod,valor:(+e.qtd||0)*un}))}));
   ent.sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   return{it,ent,falta:it.reduce((s,x)=>s+x.falta,0),ab:it.reduce((s,x)=>s+x.ab,0)}}
@@ -1370,9 +1370,44 @@ function thBloco(nome){const dono=D.user.dono;
   const r=thResumo(nome);if(!r||!r.it.length)return `<div class="sec-t"><span>Produção da Thaty</span></div><div class="card"><p class="mut" style="margin:0">Nenhuma costura da Thaty com ${esc(nome)}.</p></div>`;
   let h=`<div class="sec-t"><span>Produção da Thaty</span>${dono&&r.ab>0.005?`<span style="color:#f07a55;font-weight:800">${brl(r.ab)} a pagar</span>`:''}</div><div class="card"><table><tr><th style="text-align:left">Pedido</th><th>Enviado</th><th>Voltou</th><th>Falta</th>${dono?'<th>A pagar</th>':''}</tr>`;
   r.it.slice().reverse().forEach(x=>{h+=`<tr><td style="text-align:left"><b>${esc(x.cod)}</b> <span class="mut" style="font-size:11px">${esc(x.prod)}</span></td><td>${n0(x.env)}</td><td>${n0(x.vol)}</td><td style="${x.falta?'color:var(--warn);font-weight:700':''}">${n0(x.falta)}</td>${dono?`<td style="${x.ab>0.005?'color:#f07a55;font-weight:700':x.dev>0?'color:var(--ok)':''}">${x.ab>0.005?brl(x.ab):x.dev>0?'pago ✓':'—'}</td>`:''}</tr>`});
-  h+=`</table>${dono?`<div class="mut" style="font-size:11.5px;margin-top:6px">A pagar = peças que voltaram × preço da costura − pagamentos lançados. Pedido concluído no app da Thaty conta como oficina paga.</div>`:''}</div>`;
+  h+=`</table>${dono?`<div class="mut" style="font-size:11.5px;margin-top:6px">A pagar = peças que voltaram × preço da costura − pagamentos lançados. Quando você marca a semana como paga em Pagamento, a baixa vai sozinha para o app da Thaty.</div>`:''}</div>`;
   return h}
 function thHero(nome){const r=TH.d&&thResumo(nome);return r&&r.it.length&&r.falta?' · <b>+'+n0(r.falta)+' da Thaty</b>':''}
+
+/* 26/12/2026 (Manuel): pagou a oficina aqui, a costura da Thaty daquela semana recebe baixa sozinha no app dela, com a data do sábado */
+const thSem=d=>new Date(d+'T12:00').getDay()===0?addDias(d,1):segunda(d),thPid=(sem,c)=>'lgpag-'+sem+'-'+c.id;
+/* uma linha por costura e semana: a baixa vinda daqui vale para a semana dela; o que foi lançado à mão lá cobre as entregas mais antigas */
+function thLinhas(nome){if(!TH.d||!nome)return[];const n=nome.trim().toLowerCase(),L=[];
+  (TH.d.ops||[]).forEach(op=>(op.costuras||[]).forEach(c=>{if(thNomeOf(c.local)!==n)return;const W={};
+    (c.entregas||[]).forEach(e=>{if(!e.data)return;const k=thSem(e.data),w=W[k]=W[k]||{op:op.id,cid:c.id,cod:'P'+(op.num||'?'),sem:k,pc:0,val:0,aqui:0};w.pc+=+e.qtd||0;w.val=r2(w.val+(+e.qtd||0)*(+c.custoUn||0))});
+    let mao=0;(c.pagamentos||[]).forEach(p=>{const w=Object.values(W).find(x=>p.id===thPid(x.sem,c));if(w)w.aqui=r2(w.aqui+(+p.valor||0));else mao=r2(mao+(+p.valor||0))});
+    Object.values(W).sort((a,b)=>a.sem.localeCompare(b.sem)).forEach(w=>{let f=Math.max(0,r2(w.val-w.aqui));const u=Math.min(f,mao);mao=r2(mao-u);w.ab=r2(f-u);L.push(w)})}));
+  return L}
+const thDaSem=(nome,sem)=>thLinhas(nome).filter(w=>w.sem===sem),thAbOf=nome=>r2(thLinhas(nome).reduce((t,w)=>t+w.ab,0));
+const thFila=()=>{try{return JSON.parse(localStorage.getItem('prd_thfila')||'[]')}catch(e){return[]}},thSetFila=f=>{try{localStorage.setItem('prd_thfila',JSON.stringify(f))}catch(e){}};
+let TH_ENV=false;
+function thBaixa(of,sem,desfaz){thSetFila([...thFila().filter(x=>!(x.of===of&&x.sem===sem)),{of,sem,desfaz:desfaz?1:0}]);return thEnvia()}
+/* fica guardado no celular até o app da Thaty confirmar; sem internet, tenta de novo ao abrir */
+async function thEnvia(){const pin=thPin();if(TH_ENV||!pin||!thFila().length)return;TH_ENV=true;
+  const api=async b=>{const j=await fetch(PT_API,{method:'POST',body:JSON.stringify(Object.assign({pin},b)),redirect:'follow'}).then(r=>r.json());if(!j||!j.ok)throw new Error((j&&(j.error||j.erro))||'erro');return j};
+  try{let f;while((f=thFila()).length){const it=f[0];TH.d=(await api({action:'getAll'})).data;let tot=0;const cods=[];
+      const W=thDaSem(it.of,it.sem);
+      for(const id of [...new Set(W.map(w=>w.op))]){const op=JSON.parse(JSON.stringify(TH.d.ops.find(o=>o.id===id)));let m=0;
+        W.filter(w=>w.op===id).forEach(w=>{const c=op.costuras.find(x=>x.id===w.cid),pid=thPid(w.sem,c),P=c.pagamentos=c.pagamentos||[];
+          if(it.desfaz){if(P.some(p=>p.id===pid)){c.pagamentos=P.filter(p=>p.id!==pid);m=1}}
+          else if(w.ab>0.005){const ja=P.find(p=>p.id===pid);if(ja)ja.valor=r2((+ja.valor||0)+w.ab);else P.push({id:pid,data:addDias(w.sem,5),valor:w.ab,obs:'Pago no app Produção Logari'});tot+=w.ab;m=1}
+          if(m&&!cods.includes(w.cod))cods.push(w.cod)});
+        if(m){const {id:_,...data}=op;await api({action:'put',col:'ops',id,data});TH.d.ops=TH.d.ops.map(o=>o.id===id?op:o)}}
+      thSetFila(thFila().filter(x=>!(x.of===it.of&&x.sem===it.sem&&x.desfaz===it.desfaz)));
+      if(cods.length)toast(it.desfaz?'Baixa retirada do app da Thaty ('+cods.join(', ')+')':brl(tot)+' baixado no app da Thaty ('+cods.join(', ')+') ✓')}
+  }catch(e){toast('A baixa no app da Thaty ainda não foi. Tento de novo quando você abrir o app.')}
+  TH_ENV=false;if(['oficina','oficinas','pagamento'].includes(TAB))render()}
+/* pagamento da costura da Thaty por semana, na tela da oficina em Pagamento */
+function thPagCard(n){if(!TH.d){if(thPin()&&!TH.err)thCarrega();return ''}const by={};thLinhas(n).forEach(w=>(by[w.sem]=by[w.sem]||[]).push(w));const K=Object.keys(by).sort().reverse();if(!K.length)return '';
+  const ab=thAbOf(n);return `<div class="card${ab>0.005?' pgab':''}"><div class="row sp"><b>Costura da Thaty</b><b style="color:${ab>0.005?'var(--bad)':'var(--ok)'}">${ab>0.005?brl(ab):'em dia'}</b></div>${K.slice(0,6).map(k=>{const L=by[k],a=r2(L.reduce((t,w)=>t+w.ab,0)),q=L.some(w=>w.aqui>0);
+    return `<div class="row sp" style="margin-top:10px"><span><b>${dbr(k)} a ${dbr(addDias(k,5))}</b><div class="mut" style="font-size:12px">${L.map(w=>esc(w.cod)+' · '+n0(w.pc)+' pçs').join(' · ')} · ${brl(L.reduce((t,w)=>t+w.val,0))}</div></span>${a>0.005?`<button class="tog npg" onclick="thPagTog('${jq(n)}','${k}',0)">✕ Não pago</button>`:q?`<button class="tog on" onclick="thPagTog('${jq(n)}','${k}',1)">✓ Pago</button>`:'<span style="color:var(--ok);font-size:13px">pago ✓</span>'}</div>`}).join('')}</div>`}
+async function thPagTog(n,sem,desfaz){const v=r2(thDaSem(n,sem).reduce((t,w)=>t+(desfaz?w.aqui:w.ab),0));
+  if(!await pergunta(desfaz?`Desmarcar o pagamento da costura da Thaty de ${n} (${brl(v)})?`:`Marcar a costura da Thaty de ${n} como paga (${brl(v)}), no sábado ${dbr(addDias(sem,5))}?`,desfaz?'Desmarcar':'Marcar como pago',!!desfaz))return;thBaixa(n,sem,desfaz)}
 
 /* ================= PRODUÇÃO LOGARI: prazo, custos e financeiro ================= */
 const PAPP=()=>D.prodapp||(D.prodapp={});
@@ -1942,9 +1977,10 @@ let PAGOF='';
 function vPagamento(){
   if(!D.user.dono||!D.pagamento)return '<p class="mut">Sem acesso.</p>';
   if(PAGOF)return vPagOf(PAGOF);
+  if(!TH.d&&!TH.err&&thPin())thCarrega();
   const PO=pagPorOf(),nomes=[...new Set(ofTodas().concat(Object.keys(PO)))].filter(n=>n&&!(ofExcl(n)&&Math.abs((PO[n]||{}).total||0)<0.005)&&n!=='-'&&!/^teste$/i.test(n));
   const nEnt=n=>(D.pagamento||[]).reduce((t,b)=>t+(b.entregas||[]).filter(e=>e.oficina===n&&(e.data||e.qtd)).length,0);
-  let h0=`<div class="sec-t"><span>Escolha a oficina</span></div>`+nomes.map(n=>{const o=PO[n]||{pagar:0,total:0};return `<button class="todo" onclick="PAGOF='${esc(n).replace(/'/g,"\\'")}';ir('pagamento')"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${nEnt(n)} entrega${nEnt(n)===1?'':'s'} lançada${nEnt(n)===1?'':'s'}${o.total<0?' · adiantado '+brl(-o.total):''}</small></span><span style="text-align:right;font-weight:800;color:${o.pagar>0.005?'var(--bad)':'var(--ok)'}">${o.pagar>0.005?brl(o.pagar):'em dia'}</span><span class="ar">›</span></button>`}).join('');
+  let h0=`<div class="sec-t"><span>Escolha a oficina</span></div>`+nomes.map(n=>{const o=PO[n]||{pagar:0,total:0};return `<button class="todo" onclick="PAGOF='${esc(n).replace(/'/g,"\\'")}';ir('pagamento')"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(n)}</b><small>${nEnt(n)} entrega${nEnt(n)===1?'':'s'} lançada${nEnt(n)===1?'':'s'}${o.total<0?' · adiantado '+brl(-o.total):''}${thAbOf(n)>0.005?`<br>inclui ${brl(thAbOf(n))} da Thaty`:''}</small></span><span style="text-align:right;font-weight:800;color:${o.pagar+thAbOf(n)>0.005?'var(--bad)':'var(--ok)'}">${o.pagar+thAbOf(n)>0.005?brl(o.pagar+thAbOf(n)):'em dia'}</span><span class="ar">›</span></button>`}).join('');
   h0+=`<button class="btn sec" style="margin:12px 0 0" onclick="fVale()">+ Lançar vale</button><button class="tog" style="width:100%;margin:12px 0" onclick="PAGX.sem=!PAGX.sem;render()">${PAGX.sem?'Esconder':'Ver'} por semana</button>`;
   if(!PAGX.sem)return h0;
   const ab=pagAberto(),H=hoje();
@@ -1966,8 +2002,8 @@ function vPagamento(){
 function pagOrdem(n){const L=D.pagamento.map((b,i)=>[b,i]).reverse(),ab=([b])=>{const O=b.oficinas.find(x=>x.oficina===n);return O&&!O.pago&&O.apagar>0.005?0:1};return L.map((x,k)=>[x,k]).sort((a,b)=>ab(a[0])-ab(b[0])||a[1]-b[1]).map(x=>x[0])}
 function vPagOf(n){const o=pagPorOf()[n]||{pagar:0,total:0,novo:0,novoPc:0,dias:[]};
   let h=`<button class="tog" style="margin:0 0 10px" onclick="PAGOF='';render()">‹ Todas as oficinas</button>
-  <div class="hero sm"><div class="hl">${esc(n)}</div><div class="num">${o.pagar>0.005?brl(o.pagar):'Em dia'}</div><div class="sub">${o.pagar>0.005?'para pagar':o.total<0?'adiantado '+brl(-o.total):'nada a pagar agora'}</div></div>`;
-  h+=valeBloco(n);
+  <div class="hero sm"><div class="hl">${esc(n)}</div><div class="num">${o.pagar+thAbOf(n)>0.005?brl(o.pagar+thAbOf(n)):'Em dia'}</div><div class="sub">${thAbOf(n)>0.005?`para pagar · Logari ${brl(o.pagar)} · Thaty ${brl(thAbOf(n))}`:o.pagar>0.005?'para pagar':o.total<0?'adiantado '+brl(-o.total):'nada a pagar agora'}</div></div>`;
+  h+=thPagCard(n)+valeBloco(n);
   const un=v=>+v?(+v<50?brl(+v)+'/pç':brl(+v)):'';
   if(o.novo||o.novoPc){const L=(D.entregas&&D.entregas.itens||[]).filter(e=>e.oficina===n&&!e.pend&&o.dias.includes(e.data)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
     h+=`<div class="card"><div class="row sp"><b>Ainda sem fechamento</b><b>${brl(o.novo)}</b></div><table style="margin-top:6px"><tr><th style="text-align:left">Data</th><th>Pçs</th><th>Valor</th></tr>${L.map(e=>`<tr><td>${dbr(e.data)} <span class="mut" style="font-size:11px">${esc(LN(e.lote||'')||e.modelo||'')}</span></td><td>${n0(e.boas)}</td><td>${brl(+e.valor||0)}</td></tr>`).join('')}</table></div>`}
@@ -1980,10 +2016,12 @@ function vPagOf(n){const o=pagPorOf()[n]||{pagar:0,total:0,novo:0,novoPc:0,dias:
   return h}
 async function pagEnviar(p,desfaz){sync(true,'salvando');try{const r=await call('pagSet',p,true);D.pagamento=r.pagamento;store(CK(),JSON.stringify(D));toast('Salvo na planilha');return true}catch(e){desfaz();toast('Erro: '+e.message)}finally{sync(false);render()}}
 async function pagTog(i,t,j){if(CARR){toast('Atualizando, toque de novo');return}const P0=D.pagamento,b=P0[i],x=t==='o'?b.oficinas[j]:b.entregas[j],campo=t==='o'?'pago':'conf',c=t==='o'?x.cPago:x.cConf,velho=x[campo];
-  const vs=t==='o'?valeSem(b,x):0;
-  if(t==='o'&&!velho&&!await pergunta(`Marcar ${x.oficina} como pago (${brl(x.apagar-vs)}${vs?', já tirando '+brl(vs)+' de vale':''})?`,'Marcar como pago'))return;
-  if(t==='o'&&velho&&!await pergunta(`Desmarcar o pagamento de ${x.oficina}?`,'Desmarcar',true))return;
-  if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}x[campo]=!velho;render();pagEnviar({campo,r:x.r,c,valor:!velho,desc:(x.oficina||'')+' '+(b.periodo||''),oficina:x.oficina||'',periodo:b.periodo||''},()=>{x[campo]=velho}).then(ok=>{if(ok&&vs)velho?valeSoltar(b,x.oficina):valeUsar(b,x.oficina,vs)})}
+  const vs=t==='o'?valeSem(b,x):0,sm=t==='o'?(b.inicio||(fimSemana(b)?segunda(fimSemana(b)):'')):'';
+  if(sm&&thPin()&&!TH.d)await thCarrega();
+  const tL=sm?thDaSem(x.oficina,sm).filter(w=>velho?w.aqui>0:w.ab>0.005):[],tV=r2(tL.reduce((s,w)=>s+w.ab,0)),tC=[...new Set(tL.map(w=>w.cod))].join(', ');
+  if(t==='o'&&!velho&&!await pergunta(`Marcar ${x.oficina} como pago (${brl(x.apagar-vs)}${vs?', já tirando '+brl(vs)+' de vale':''})${tL.length?` e mais ${brl(tV)} da costura da Thaty (${tC})`:''}?`,'Marcar como pago'))return;
+  if(t==='o'&&velho&&!await pergunta(`Desmarcar o pagamento de ${x.oficina}${tL.length?' (tira também a baixa da Thaty: '+tC+')':''}?`,'Desmarcar',true))return;
+  if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}x[campo]=!velho;render();pagEnviar({campo,r:x.r,c,valor:!velho,desc:(x.oficina||'')+' '+(b.periodo||''),oficina:x.oficina||'',periodo:b.periodo||''},()=>{x[campo]=velho}).then(ok=>{if(ok&&tL.length)thBaixa(x.oficina,sm,velho);if(ok&&vs)velho?valeSoltar(b,x.oficina):valeUsar(b,x.oficina,vs)})}
 async function pagVale(i,j){if(CARR){toast('Atualizando, toque de novo');return}const P0=D.pagamento,b=P0[i],e=b.entregas[j],v=await pedeValor(`Vale para a entrega de ${dbr(e.data)} (${e.oficina}). Deixe vazio para tirar.`,e.vale||'');if(v===null)return;if(CARR||D.pagamento!==P0){toast('Atualizando, toque de novo');return}const velho=e.vale;e.vale=num(v);render();pagEnviar({campo:'vale',r:e.r,c:e.cVale,valor:e.vale,oficina:e.oficina||'',periodo:b.periodo||''},()=>{e.vale=velho})}
 
 
