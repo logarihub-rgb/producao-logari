@@ -719,7 +719,7 @@ async function processaFila(){
 function acao(a,p,otimista){const f=fila();if(p&&typeof p==="object"&&!p.rid)p.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);f.push({a,p,t:Date.now()});setFila(f);close_();if(otimista)otimista();toast('Salvando…');render();processaFila()}
 function vFila(){const f=fila();if(!f.length)return'';const err=f.find(x=>x.erro);return`<div class="fila"><span>${f.length} lançamento${f.length>1?'s':''} ${err?'não enviado — '+esc(err.erro):'sendo salvo…'}</span>${err?`<span><button onclick="processaFila()">Tentar de novo</button> <button style="background:none;color:#f0b48a;border:1px solid #6a2f20" onclick="pergunta('Descartar os lançamentos pendentes?','Descartar',true).then(ok=>{if(ok){setFila([]);carregar(true)}})">Descartar</button></span>`:''}</div>`}
 function ir(t){TAB=t;window.scrollTo(0,0);render()}
-const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v86',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
+const VIEWS={contagem:()=>vContagem(),inicio:()=>D.user.dono?vInicioP():vEstIni(),receb:()=>vReceb(),financeiro:()=>vFinanceiro(),servicos:()=>vServicos(),corte:()=>vCorte(),custos:()=>vCustos(),config:()=>lgCfgView({pessoas:'usuarios',avisos:'avisos',ver:'producao-logari-v87',extra:D.user.dono?'<h3>Padrões da produção</h3>'+vConfigP():''}),descanso:()=>vDescanso(),avisos:()=>vAvisos(),assist:()=>vAssist(),planejar:()=>vPlanejar(),simular:()=>vSimular(),oficinas:()=>vOficinas(),oficina:()=>vOficina(),tecido:()=>vTecido(),relatorio:()=>vRelatorio(),etiquetas:()=>vEtiquetas(),usuarios:()=>vUsuarios(),historico:()=>vHistorico(),recibo:()=>vRecibo(),painel:()=>vPainel(),estoque:()=>vEstoque(),producao:()=>vProducao(),entregas:()=>vEntregas(),mais:()=>vMais(),seguranca:()=>vSeguranca(),alertas:()=>vAlertas(),vendas:()=>vVendas(),resumo:()=>vResumo(),pagamento:()=>vPagamento()};
 const navDe=()=>D&&D.user&&D.user.dono?Object.assign({},NAVOF,{painel:'estoque',receb:'entregas',vendas:'estoque',resumo:'estoque',relatorio:'estoque',alertas:'estoque',etiquetas:'estoque',planejar:'producao',simular:'producao',oficinas:'entregas',oficina:'entregas',tecido:'producao',descanso:'producao'}):NAVOF;
 const NAVOF={contagem:'mais',seguranca:'mais',oficina:'mais',servicos:'financeiro',corte:'financeiro',custos:'financeiro',pagamento:'financeiro',config:'mais',descanso:'mais',avisos:'mais',planejar:'mais',simular:'mais',oficinas:'mais',tecido:'mais',relatorio:'mais',etiquetas:'mais',usuarios:'mais',historico:'mais',recibo:'mais',alertas:'mais',vendas:'mais',resumo:'mais'};
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');const NV=navDe(),nt=NV[TAB]||TAB;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
@@ -1002,13 +1002,14 @@ function vProducao(){
   if(dono)h+=`<button class="btn" style="margin:4px 0 12px" onclick="fPedido()">+ Nova produção</button>`;
   h+=`<div class="sec-t" id="sec-corte"><span>Pedido de corte</span></div>`+(EP.length?cpHTML(EP):'<p class="mut" style="margin:4px 4px 10px">Nenhum corte pedido.</p>');
   if(dono)h+=`<div class="qa" style="margin:10px 0 4px"><button onclick="ir('planejar')"><i>✂️</i>Planejar corte</button><button onclick="planoPDF()"><i>📋</i>Plano (PDF)</button><button onclick="ir('tecido')"><i>🧵</i>Tecido</button></div>`;
+  h+=cliBloco();
   h+=`<div class="sec-t" id="sec-cost"><span>${ncr?'No corte e em costura':'Em costura'}</span></div>`;if(!abertos.length)h+='<p class="mut" style="margin:4px 4px 10px">Nada em costura.</p>';
   const LS=abertos.slice().reverse().concat(PX.fim?[null].concat(fim.slice().reverse()):[]);
   LS.forEach(l=>{if(l===null){h+=`<div class="sec-t" id="sec-fim"><span>Concluídas</span><button onclick="PX.fim=0;render()">esconder</button></div>`;return}
     const ch=l.totalCortadas?Math.max(0,l.totalCortadas-l.falta):0,pct=l.totalCortadas?ch/l.totalCortadas*100:0;
     const ofs=[...new Set(((ETP().envios||{})[l.lote]||[]).map(x=>x.oficina).filter(Boolean))];
     h+=`<div class="card ${l.pend?'pend':''}"><div class="lc"><b class="n">${esc(LN(l.lote))}</b><span class="pill ${/conclu|ok|✅/i.test(l.situacao)?'ok':'pe'}">${noCorte(l)&&noCorte(l)>=l.falta?'No corte':esc(l.situacao||'—')}</span></div>
-    <div class="mut" style="font-size:13px;margin-top:2px">${ofs.length?'🪡 '+esc(ofs.join(', '))+' · ':''}corte ${dbr(l.data)}</div>
+    <div class="mut" style="font-size:13px;margin-top:2px">${ofs.length?'🪡 '+esc(ofs.join(', '))+' · ':''}corte ${LP(l.lote).sanCod?`<b style="color:var(--ink)">${esc(LP(l.lote).sanCod)}</b> · `:''}${dbr(l.data)}</div>
     <div class="prog"><i style="width:${pct}%"></i></div>
     <div class="row sp" style="font-size:13.5px"><span>${n0(ch)} de ${n0(l.totalCortadas)} chegaram</span><b style="color:${l.falta?'var(--warn)':'var(--ok)'}">falta ${n0(l.falta)}</b></div>${noCorte(l)?`<div style="font-size:13px;margin-top:4px;color:var(--warn)">${n0(noCorte(l))} no corte, falta enviar</div>`:''}${PX[l.lote]?`<div class="mut" style="font-size:13px;margin-top:8px">Risco ${n1(l.risco)} m${l.mkg?' · '+n1(l.mkg)+' m/kg':''}</div>${l.pend?'':prazoHTML(l)+(dono?custoLinha(l)+rolosTecLinha(l):'')+etapasHTML(l)}
     <table style="margin-top:8px"><tr><th></th>${CORES.map(c=>`<th><span class="dot" style="background:${COR_HEX[c]}"></span></th>`).join('')}</tr>
@@ -1024,6 +1025,37 @@ function vProducao(){
   }
   return h;
 }
+
+/* ---------- PEÇAS DE CLIENTES (30/12/2026): corte da Sandel que o cliente pediu para o Manuel costurar.
+   Fica separado dos lotes Log-P: não entra em estoque, reposição, custo nem no que falta chegar da LOGARI ---------- */
+function cliProd(){return Object.keys(PAPP()).filter(k=>/^cli-/.test(k)&&PAPP()[k]).map(k=>Object.assign({id:k,pecas:[],envios:[],voltas:[]},PAPP()[k])).sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))||String(a.cod).localeCompare(String(b.cod)))}
+function cliConta(c){const tot=c.pecas.reduce((s,x)=>s+(+x.qtd||0),0),of={};
+  c.envios.forEach(x=>{(of[x.oficina]=of[x.oficina]||{env:0,che:0}).env+=+x.pecas||0});c.voltas.forEach(x=>{(of[x.oficina]=of[x.oficina]||{env:0,che:0}).che+=+x.pecas||0});
+  const env=c.envios.reduce((s,x)=>s+(+x.pecas||0),0),che=c.voltas.reduce((s,x)=>s+(+x.pecas||0),0);
+  return{tot,env,che,of,falEnv:Math.max(0,tot-env),falChe:Math.max(0,tot-che)}}
+function cliBloco(){const L=cliProd(),ab=L.filter(c=>!c.fim),fi=L.filter(c=>c.fim);if(!L.length)return '';
+  return `<div class="sec-t" id="sec-cli"><span>Peças de clientes</span></div>`+(ab.length?ab.map(cliCard).join(''):'<p class="mut" style="margin:4px 4px 10px">Nenhuma em aberto.</p>')+(fi.length?`<button class="tog" style="width:100%;margin:4px 0 10px" onclick="PX.clif=!PX.clif;render()">${PX.clif?'Esconder entregues':'Ver entregues ao cliente ('+fi.length+')'}</button>`+(PX.clif?fi.map(cliCard).join(''):''):'')}
+function cliCard(c){const n=cliConta(c),dono=D.user.dono,cs=[...new Set(c.pecas.map(x=>x.cor))],ts=[...new Set(c.pecas.map(x=>x.tam))],q=(t,k)=>c.pecas.filter(x=>x.tam===t&&x.cor===k).reduce((s,x)=>s+(+x.qtd||0),0);
+  const st=c.fim?'Entregue':n.falChe===0?'Pronto p/ entregar':n.env===0?'Falta enviar':n.falEnv>0?'Parte na oficina':'Na oficina',id=jq(c.id);
+  return `<div class="card"><div class="lc"><b class="n">${esc(c.cliente)}</b><span class="pill ${c.fim||n.falChe===0?'ok':'pe'}">${st}</span></div>
+  <div class="mut" style="font-size:13px;margin-top:2px">${esc(c.modelo||'Modelo sem nome')} · corte <b style="color:var(--ink)">${esc(c.cod)}</b> · ${dbr(c.data)}</div>
+  <div class="prog"><i style="width:${n.tot?Math.min(100,n.che/n.tot*100):0}%"></i></div>
+  <div class="row sp" style="font-size:13.5px"><span>${n0(n.che)} de ${n0(n.tot)} costuradas</span><b style="color:${n.falChe?'var(--warn)':'var(--ok)'}">falta ${n0(n.falChe)}</b></div>
+  ${n.env&&n.falEnv?`<div style="font-size:13px;margin-top:4px;color:var(--warn)">${n0(n.falEnv)} ainda sem oficina</div>`:''}
+  ${Object.entries(n.of).map(([o,v])=>`<div class="row sp" style="font-size:13px;margin-top:4px"><span>🪡 ${esc(o)}</span><span>${n0(v.env)} enviadas · ${n0(v.che)} voltaram</span></div>`).join('')}
+  <table style="margin-top:8px"><tr><th></th>${cs.map(k=>`<th><span class="dot" style="background:${COR_HEX[k]||'#888'}"></span> ${esc(k)}</th>`).join('')}<th>Total</th></tr>${ts.map(t=>`<tr><td>${esc(t)}</td>${cs.map(k=>`<td>${n0(q(t,k))}</td>`).join('')}<td><b>${n0(cs.reduce((s,k)=>s+q(t,k),0))}</b></td></tr>`).join('')}</table>
+  ${dono&&!c.fim?`<div style="margin-top:10px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${n.falEnv>0?`<button class="btn sec" style="margin:0" onclick="fCli('${id}','envios')">🚚 Enviar p/ oficina</button>`:''}${n.env>n.che?`<button class="btn sec" style="margin:0" onclick="fCli('${id}','voltas')">📥 Voltou da oficina</button>`:''}${n.falChe===0?`<button class="btn" style="margin:0" onclick="cliFim('${id}')">Entreguei ao cliente</button>`:''}</div>`:''}${dono&&(c.envios.length||c.voltas.length||c.fim)?`<button class="tog" style="margin-top:8px" onclick="cliDesfaz('${id}')">Desfazer último lançamento</button>`:''}</div>`}
+function fCli(id,tp){const c=cliProd().find(x=>x.id===id);if(!c)return;const n=cliConta(c),env=tp==='envios',ofs=env?ofTodas():Object.keys(n.of).filter(o=>n.of[o].env>n.of[o].che),max=env?n.falEnv:n.of[ofs[0]].env-n.of[ofs[0]].che;
+  open_(`<h2>${env?'Enviar para a oficina':'Voltou da oficina'}</h2><div class="mut" style="font-size:13px">${esc(c.cliente)} · corte ${esc(c.cod)}</div><label>Oficina</label>${ofs.length?`<select id="clof" onchange="cliMax('${jq(id)}','${tp}')">${ofs.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:'<input id="clof" placeholder="ex: Vladimir">'}
+  <div class="grid2"><div><label>Data</label><input id="cldt" type="date" value="${hoje()}"></div><div><label>Peças</label><input id="clpc" inputmode="numeric" value="${max}"></div></div><button class="btn" onclick="sCli('${jq(id)}','${tp}')">Salvar</button>`)}
+function cliMax(id,tp){if(tp==='envios')return;const v=cliConta(cliProd().find(x=>x.id===id)).of[val('clof')];if(v)$('#clpc').value=v.env-v.che}
+function sCli(id,tp){const c=cliProd().find(x=>x.id===id),n=cliConta(c),of=val('clof').trim(),pc=Math.round(num(val('clpc')));if(!of)return toast('Escolha a oficina');if(!(pc>0))return toast('Informe as peças');
+  const max=tp==='envios'?n.falEnv:n.of[of].env-n.of[of].che;if(pc>max)return toast('Só faltam '+n0(max)+' peças');
+  cliSalva(id,{[tp]:c[tp].concat({data:val('cldt')||hoje(),oficina:of,pecas:pc,em:Date.now()})},tp==='envios'?'Envio salvo':'Volta salva')}
+function cliSalva(id,muda,msg){prodSet(id,Object.assign({},PAPP()[id],muda),msg)}
+async function cliFim(id){if(await pergunta('Marcar como entregue ao cliente?','Entreguei'))cliSalva(id,{fim:hoje()},'Entregue ao cliente')}
+async function cliDesfaz(id){const c=cliProd().find(x=>x.id===id),e=c.envios[c.envios.length-1],v=c.voltas[c.voltas.length-1],tp=c.fim?'fim':v&&(!e||v.em>=e.em)?'voltas':'envios',u=tp==='voltas'?v:e;
+  if(await pergunta(tp==='fim'?'Desfazer a entrega ao cliente?':`Desfazer ${tp==='envios'?'o envio':'a volta'} de ${n0(u.pecas)} peças (${u.oficina})?`,'Desfazer',true))cliSalva(id,tp==='fim'?{fim:''}:{[tp]:c[tp].slice(0,-1)},'Desfeito')}
 
 // ---------- ETAPAS DO LOTE: corte → oficina → entrega → fechado ----------
 const ETP=()=>D.etapas||{real:{},envios:{}};
@@ -1519,6 +1551,8 @@ async function sanVolta(){if(SAN_OK||!D||!D.user.dono||fila().length)return;cons
   dir.filter(semRolos).forEach(c=>{const lt=PAPP()['sv-'+c.id].lote,RT=rolosDaCompra(c,true,lt);if(!RT.length)return;const v=Math.round(RT.reduce((s,r)=>s+r.kg*r.precoKg,0)*100)/100;
     prodSet(lt,Object.assign({},LP(lt),{rolosTec:RT,sandel:c.id},v>0?{tecido:v}:{}),RT.length+' rolos do app Tecido no '+lt)});
   LGC.filter(ehRet).forEach(retalhoNoLote);
+  /* código do corte da Sandel (C-009…) embaixo do nome do lote: completa os lotes que ainda não têm */
+  D.producao.lotes.forEach(l=>{const x=LP(l.lote),c=x.sandel&&!x.sanCod&&!l.pend&&(S.cortes||[]).find(k=>k.id===x.sandel);if(c&&/^C-/.test(c.cod||''))prodSet(l.lote,Object.assign({},x,{sanCod:c.cod}),'')});
   if(TAB==='tecido')render()}
 /* peças de um corte da Sandel, por tamanho e cor */
 function pecasSandel(c){const mk=Object.keys(MODN).find(k=>k===c.modelo||MODN[k]===c.modelo)||c.modelo||'Mulc',o=[];
@@ -1551,7 +1585,7 @@ function loteDaSandel(e,c,dt){
     const desc=(D.descanso||[]).filter(x=>x.sit==='Descansando'&&enfDeDesc(x)&&enfDeDesc(x).id===e.id).map(x=>x.linha).filter(Boolean);
     const RT=e.rolos||[],P={lote:e.cod,data:String(dt).slice(0,10),risco:+c.comp||0,encaixe:enc,rolos,folhas,kg:Math.round(RT.reduce((s,r)=>s+r.kg,0)*10)/10,valorTecido:Math.round(RT.reduce((s,r)=>s+r.kg*r.precoKg,0)*100)/100,real,descanso:desc};
     acao('novoLote',P,()=>{desc.forEach(n=>{const x=(D.descanso||[]).find(y=>y.linha===n);if(x){x.sit='Cortado';x.fim=hoje()}});D.producao.lotes.push({lote:P.lote,data:P.data,risco:P.risco,encaixe:enc,rolos,folhas,cortadas:{},totalCortadas:real.reduce((s,r)=>s+r.qtd,0),falta:0,situacao:'salvando…',pend:true})});
-    prodSet(P.lote,Object.assign({},LP(P.lote),{rolosTec:RT,tecido:P.valorTecido,sandel:c.id}),'');
+    prodSet(P.lote,Object.assign({},LP(P.lote),{rolosTec:RT,tecido:P.valorTecido,sandel:c.id},/^C-/.test(c.cod||'')?{sanCod:c.cod}:{}),'');
     prodSet(e.id,Object.assign({},PAPP()[e.id],{lote:P.lote}),e.cod+' cortado na Sandel: lote lançado')}
 const enfDeDesc=x=>{const m=/Enfesto (e-[a-z0-9]+)/i.exec((x&&x.obs)||'');return m?enfestos().find(e=>e.id===m[1]):null};
 function rolosTecUsados(exceto){const u={};D.producao.lotes.forEach(l=>{if(l.lote!==exceto)(LP(l.lote).rolosTec||[]).forEach(r=>u[r.k]=l.lote)});
